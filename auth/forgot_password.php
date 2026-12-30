@@ -21,8 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("UPDATE users SET reset_token = ?, reset_token_expires = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE id = ?")
                 ->execute([$token, $user['id']]);
 
-            $baseUrl = 'http://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['PHP_SELF']), '/\\');
-            $link = $baseUrl . '/reset_password.php?token=' . urlencode($token);
+            $link = appUrl('reset_password.php?token=' . urlencode($token));
 
             $emailBody = '
 <!doctype html>

@@ -33,13 +33,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Ky email është regjistruar tashmë.';
         } else {
             try {
+                $verifyToken = bin2hex(random_bytes(32));
                 $pdo->beginTransaction();
 
                 $stmt = $pdo->prepare(
-                    "INSERT INTO users (first_name, last_name, email, phone, password_hash, role, is_verified, status, email_verified_at)
-                     VALUES (?, ?, ?, ?, ?, 'client', 0, 'active', NOW())"
+                    "INSERT INTO users (first_name, last_name, email, phone, password_hash, role, is_verified, status, email_verified_at, verify_token, verify_token_expires)
+                     VALUES (?, ?, ?, ?, ?, 'client', 0, 'active', NULL, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))"
                 );
-                $stmt->execute([$first, $last, $email, $phone, password_hash($pass, PASSWORD_BCRYPT)]);
+                $stmt->execute([$first, $last, $email, $phone, password_hash($pass, PASSWORD_BCRYPT), $verifyToken]);
                 $newUserId = (int)$pdo->lastInsertId();
 
                 if ($wantsArtisan) {
@@ -56,13 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $pdo->commit();
 
-                // --- TOKEN VERIFIKIMI ---
-                $verifyToken = bin2hex(random_bytes(32));
-                $pdo->prepare("UPDATE users SET verify_token = ?, verify_token_expires = DATE_ADD(NOW(), INTERVAL 24 HOUR) WHERE id = ?")
-                    ->execute([$verifyToken, $newUserId]);
-
                 $emriPlote = $first . ' ' . $last;
-                $baseUrl = 'http://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['PHP_SELF']), '/\\');
 
                 // --- 1) NJOFTIM NË GMAIL-IN E KOMPANISË ---
                 dergoEmail(
@@ -77,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
 
                 // --- 2) EMAIL VERIFIKIMI PËR PËRDORUESIN ---
-                $verifyLink = $baseUrl . '/verify_email.php?token=' . urlencode($verifyToken);
+                $verifyLink = appUrl('verify_email.php?token=' . urlencode($verifyToken));
                 dergoEmail(
                     $email,
                     'Verifiko llogarinë tënde — ThirrMjeshtrin',
@@ -100,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
 
             } catch (Throwable $e) {
-                $pdo->rollBack();
+                if ($pdo->inTransaction()) $pdo->rollBack();
                 $error = 'Gabim gjatë regjistrimit: ' . $e->getMessage();
             }
         }

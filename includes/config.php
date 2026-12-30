@@ -11,6 +11,13 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 define('BASE_URL', '/ThirrMjeshtrin');
 
+function appUrl(string $path = ''): string {
+    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $scheme = $https ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return $scheme . '://' . $host . BASE_URL . '/' . ltrim($path, '/');
+}
+
 try {
     $pdo = new PDO(
         'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
