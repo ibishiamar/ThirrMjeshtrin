@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$user || !password_verify($pass, $user['password_hash'])) {
         $error = 'Email ose fjalëkalim i pasaktë.';
     } elseif ($user['role'] !== 'admin' && !empty($user['verify_token']) && empty($user['email_verified_at'])) {
-        $error = 'Verifiko emailin nga lidhja qÃ« tÃ« dÃ«rguam para se tÃ« kyÃ§esh.';
+        $error = 'Verifiko emailin para se te kycesh.';
     } elseif ($user['status'] !== 'active') {
         $error = 'Llogaria jote nuk është aktive. Kontakto administratorin.';
     } else {
