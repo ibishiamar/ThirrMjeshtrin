@@ -1,0 +1,8 @@
+﻿/vendor/
+/uploads/*
+!/uploads/.gitkeep
+*.log
+.env
+.env.*
+!.env.example
+config-local.php
