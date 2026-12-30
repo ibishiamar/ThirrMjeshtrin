@@ -1,0 +1,233 @@
+/* ============================================================
+   ThirrMjeshtrin — Reviews & Ratings Styles
+   ============================================================ */
+
+/* Stars display */
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+.stars .star {
+  color: #DDD;
+  transition: color 0.2s ease;
+}
+.stars .star.filled { color: #FFB800; }
+.stars .star.half { color: #FFB800; opacity: 0.5; }
+
+.rating-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.rating-summary .rating-number {
+  color: var(--gold-dark);
+  font-weight: 800;
+  font-size: 15px;
+}
+.rating-summary .rating-count {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+/* Badge Top Rated */
+.badge-top-rated {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+  color: #1A1612;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(255, 215, 0, 0.4);
+  animation: topRatedPulse 2s ease-in-out infinite;
+}
+@keyframes topRatedPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.05); }
+}
+
+/* Review cards on post.php */
+.reviews-section {
+  margin-top: 32px;
+}
+
+.reviews-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.reviews-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--gold-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 24px;
+}
+.reviews-summary .big-rating {
+  font-size: 42px;
+  font-weight: 800;
+  color: var(--gold-dark);
+  line-height: 1;
+}
+.reviews-summary .summary-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.reviews-summary .summary-info .stars { font-size: 20px; }
+.reviews-summary .summary-info .rating-count {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.review-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  margin-bottom: 14px;
+  transition: var(--transition);
+}
+.review-card:hover {
+  border-color: var(--gold);
+  box-shadow: var(--shadow-sm);
+}
+
+.review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.review-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--text);
+  font-size: 14.5px;
+}
+.review-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.review-date {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.review-text {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--text);
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* Review form */
+.review-form-card {
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 24px;
+}
+.review-form-card h3 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+
+.star-picker {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+.star-picker input {
+  display: none;
+}
+.star-picker label {
+  font-size: 32px;
+  color: #DDD;
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
+  margin: 0;
+  padding: 0 2px;
+  line-height: 1;
+}
+.star-picker label:hover,
+.star-picker label:hover ~ label,
+.star-picker input:checked ~ label {
+  color: #FFB800;
+  transform: scale(1.1);
+}
+.star-picker label:hover { transform: scale(1.2); }
+
+/* Dark mode */
+html.dark .reviews-summary {
+  background: rgba(224, 174, 59, 0.12);
+}
+html.dark .reviews-summary .big-rating { color: #E0AE3B; }
+html.dark .review-card {
+  background: #1E1B16;
+  border-color: rgba(224, 174, 59, 0.30);
+}
+html.dark .review-form-card {
+  background: #1E1B16;
+  border-color: rgba(224, 174, 59, 0.30);
+}
+html.dark .review-avatar {
+  background: linear-gradient(135deg, #E0AE3B, #C99A2A);
+  color: #1A1612;
+}
+html.dark .review-text { color: #F2EEE4; }
+
+/* Rating inline in cards */
+.artisan-card .rating-summary {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.artisan-card .rating-summary .stars { font-size: 14px; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .reviews-summary {
+    flex-direction: column;
+    text-align: center;
+  }
+  .star-picker label { font-size: 28px; }
+  .review-header { flex-direction: column; align-items: flex-start; }
+}

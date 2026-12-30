@@ -1,0 +1,171 @@
+/* ============================================================
+   DROPDOWN CUSTOM PËR KATEGORITË (Moderna & Dark/Light Mode)
+   ============================================================ */
+:root {
+  --dropdown-bg: #ffffff;
+  --dropdown-hover: #eff6ff;
+  --dropdown-selected: #dbeafe;
+  --dropdown-text: #111827;
+  --dropdown-border: #e5e7eb;
+  --dropdown-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  --scroll-track: #f1f5f9;
+  --scroll-thumb: #cbd5e1;
+  --scroll-thumb-hover: #94a3b8;
+}
+
+.dark {
+  --dropdown-bg: #1e293b;
+  --dropdown-hover: #334155;
+  --dropdown-selected: #1e40af;
+  --dropdown-text: #f1f5f9;
+  --dropdown-border: #334155;
+  --dropdown-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --scroll-track: #0f172a;
+  --scroll-thumb: #475569;
+  --scroll-thumb-hover: #64748b;
+}
+
+/* Butoni që hap dropdown-in */
+.custom-select {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  font-family: 'Manrope', sans-serif;
+  user-select: none;
+}
+
+.custom-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--dropdown-bg);
+  color: var(--dropdown-text);
+  border: 1px solid var(--dropdown-border);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.custom-select-trigger:hover {
+  border-color: #2563eb;
+}
+
+.custom-select.open .custom-select-trigger {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.custom-select-trigger .arrow {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+  color: var(--text-muted, #6b7280);
+}
+
+.custom-select.open .custom-select-trigger .arrow {
+  transform: rotate(180deg);
+}
+
+/* Lista e hapur */
+.custom-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--dropdown-bg);
+  border: 1px solid var(--dropdown-border);
+  border-radius: 12px;
+  box-shadow: var(--dropdown-shadow);
+  max-height: 320px; /* Jo më gjigant! */
+  overflow-y: auto;
+  z-index: 999;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+  padding: 6px;
+}
+
+.custom-select.open .custom-select-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* Opsionet brenda listës */
+.custom-select-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--dropdown-text);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.custom-select-option:hover {
+  background: var(--dropdown-hover);
+}
+
+.custom-select-option.selected {
+  background: var(--dropdown-selected);
+  font-weight: 600;
+}
+
+.custom-select-option .emoji {
+  font-size: 16px;
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* Scrollbar i hollë dhe modern (jo ai i bardhë i shëmtuar) */
+.custom-select-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-select-menu::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 10px;
+}
+
+.custom-select-menu::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 10px;
+}
+
+.custom-select-menu::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+/* Firefox scrollbar */
+.custom-select-menu {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+/* Fusha e kërkimit brenda dropdown-it (opsionale por shumë e dobishme) */
+.custom-select-search {
+  width: 100%;
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  border: 1px solid var(--dropdown-border);
+  border-radius: 8px;
+  background: var(--bg-alt, #f9fafb);
+  color: var(--dropdown-text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+}
+
+.custom-select-search:focus {
+  border-color: #2563eb;
+}

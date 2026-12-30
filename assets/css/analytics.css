@@ -1,0 +1,100 @@
+/* ============================================================
+   ThirrMjeshtrin — Analytics Dashboard Styles
+   ============================================================ */
+
+.analytics-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  margin-bottom: 30px;
+  box-shadow: var(--shadow-md);
+  animation: fadeUp 0.5s ease both;
+}
+
+.analytics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.analytics-header h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  margin: 0;
+}
+.analytics-header p {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin: 4px 0 0;
+}
+
+.analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.analytics-stat {
+  text-align: center;
+  padding: 16px 12px;
+  background: var(--gold-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.analytics-stat .stat-icon {
+  font-size: 22px;
+  margin-bottom: 6px;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  border-radius: 12px;
+}
+.analytics-stat .stat-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--gold-dark);
+  line-height: 1.2;
+}
+.analytics-stat .stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.analytics-chart-wrap {
+  position: relative;
+  height: 280px;
+  padding: 8px 0;
+}
+
+/* Dark mode */
+html.dark .analytics-card {
+  background: #1E1B16;
+  border-color: rgba(224, 174, 59, 0.30);
+}
+html.dark .analytics-header h2 { color: #F2EEE4; }
+html.dark .analytics-header p { color: #A8A093; }
+html.dark .analytics-stat {
+  background: rgba(224, 174, 59, 0.12);
+}
+html.dark .analytics-stat .stat-value { color: #E0AE3B; }
+html.dark .analytics-stat .stat-icon { background: #27231B; }
+
+/* Responsive */
+@media (max-width: 700px) {
+  .analytics-stats { grid-template-columns: 1fr; }
+  .analytics-card { padding: 22px 18px; }
+  .analytics-chart-wrap { height: 220px; }
+}
