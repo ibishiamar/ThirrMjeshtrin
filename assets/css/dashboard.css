@@ -593,3 +593,28 @@ html.dark .custom-select-search {
 }
 html.dark .custom-select-menu::-webkit-scrollbar-track { background: #27231B; }
 html.dark .custom-select-menu::-webkit-scrollbar-thumb { background: #E0AE3B; }
+
+/* Dashboard account settings */
+.dashboard-settings-card { max-width: 940px; margin: 0 auto 34px; }
+.dashboard-settings-card .form-card-header { margin-bottom: 8px; }
+.settings-panel-kicker { display: inline-flex; padding: 6px 10px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-dark); font-size: 11px; font-weight: 800; letter-spacing: .09em; margin-bottom: 10px; }
+html.dark .settings-panel-kicker { color: var(--gold-light); }
+.settings-password-hint { margin: -2px 0 14px; }
+.dashboard-theme-control { display: flex; align-items: center; gap: 14px; margin-top: 22px; padding: 18px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--bg); }
+.dashboard-settings-icon { width: 44px; height: 44px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 13px; background: var(--gold-soft); font-size: 21px; }
+.dashboard-theme-control > div:nth-child(2) { min-width: 0; flex: 1; }
+.dashboard-theme-control strong, .dashboard-theme-control small { display: block; }
+.dashboard-theme-control strong { color: var(--text); font-size: 14px; }
+.dashboard-theme-control small { margin-top: 4px; color: var(--text-muted); font-size: 12.5px; }
+.dashboard-theme-actions { display: flex; gap: 8px; }
+.dashboard-theme-actions .btn { padding: 9px 13px; }
+.dashboard-settings-actions { margin-top: 16px; }
+.dashboard-advanced-settings { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--gold-dark); font-size: 13px; font-weight: 700; }
+html.dark .dashboard-advanced-settings { color: var(--gold-light); }
+.dashboard-advanced-settings:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .dashboard-settings-card { padding: 22px 18px; }
+  .dashboard-theme-control { align-items: flex-start; flex-wrap: wrap; }
+  .dashboard-theme-actions { width: 100%; margin-left: 58px; }
+  .dashboard-theme-actions .btn { flex: 1; }
+}

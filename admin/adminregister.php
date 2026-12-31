@@ -74,62 +74,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/admin.css">
+<link rel="stylesheet" href="assets/css/admin-register.css?v=1">
 <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
-<body class="admin-login-body">
+<body class="admin-login-body admin-register-body">
 
-<div class="admin-login-wrap">
-  <form method="post" class="admin-login-card" novalidate>
+<main class="admin-register-wrap">
+  <section class="admin-register-card">
+    <header class="admin-register-hero">
+      <div class="admin-register-mark" aria-hidden="true">🛡️</div>
+      <span class="admin-register-kicker"><?= $isFirstAdmin ? 'CONFIGURIMI FILLESTAR' : 'EKIPI I ADMINISTRIMIT' ?></span>
+      <h1><?= $isFirstAdmin ? 'Krijo adminin e parë' : 'Shto administrator' ?></h1>
+      <p><?= $isFirstAdmin
+          ? 'Krijo llogarinë e parë për të menaxhuar platformën ThirrMjeshtrin.'
+          : 'Krijo një llogari të re administratori për ekipin tënd.' ?></p>
+    </header>
+
+    <form method="post" class="admin-register-form" novalidate>
     <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
-    <div class="admin-login-logo">
-      <span>🛡️</span>
-      <h1><?= $isFirstAdmin ? 'Krijo Adminin e Parë' : 'Regjistro Admin të Ri' ?></h1>
-    </div>
-    <p class="admin-login-sub">
-      <?= $isFirstAdmin
-          ? 'Nuk ekziston asnjë admin. Krijo llogarinë e parë të administratorit.'
-          : 'Krijo një llogari të re me privilegje admini.' ?>
-    </p>
 
     <?php if ($error): ?>
       <div class="admin-alert admin-alert-error"><?= e($error) ?></div>
     <?php endif; ?>
     <?php if ($success): ?>
-      <div class="admin-alert">✅ <?= e($success) ?></div>
+      <div class="admin-alert admin-alert-success" role="status">✅ <?= e($success) ?></div>
     <?php endif; ?>
 
-    <div class="admin-field">
-      <label for="first_name">Emër</label>
-      <input id="first_name" type="text" name="first_name" required
-             value="<?= e($_POST['first_name'] ?? '') ?>">
-    </div>
-    <div class="admin-field">
-      <label for="last_name">Mbiemër</label>
-      <input id="last_name" type="text" name="last_name" required
-             value="<?= e($_POST['last_name'] ?? '') ?>">
-    </div>
-    <div class="admin-field">
-      <label for="email">Email</label>
-      <input id="email" type="email" name="email" required
-             value="<?= e($_POST['email'] ?? '') ?>">
-    </div>
-    <div class="admin-field">
-      <label for="password">Fjalëkalimi</label>
-      <input id="password" type="password" name="password" required minlength="6">
-    </div>
-    <div class="admin-field">
-      <label for="password_confirm">Konfirmo fjalëkalimin</label>
-      <input id="password_confirm" type="password" name="password_confirm" required minlength="6">
+    <div class="admin-register-name-grid">
+      <div class="admin-field">
+        <label for="first_name">Emri <span class="req">*</span></label>
+        <input id="first_name" type="text" name="first_name" required autocomplete="given-name"
+               value="<?= e($_POST['first_name'] ?? '') ?>" placeholder="Emri">
+      </div>
+      <div class="admin-field">
+        <label for="last_name">Mbiemri <span class="req">*</span></label>
+        <input id="last_name" type="text" name="last_name" required autocomplete="family-name"
+               value="<?= e($_POST['last_name'] ?? '') ?>" placeholder="Mbiemri">
+      </div>
     </div>
 
-    <button type="submit" class="admin-btn admin-btn-primary admin-btn-block">🚀 Krijo Admin</button>
+    <div class="admin-field">
+      <label for="email">Adresa e emailit <span class="req">*</span></label>
+      <input id="email" type="email" name="email" required autocomplete="email"
+             value="<?= e($_POST['email'] ?? '') ?>" placeholder="admin@shembull.com">
+    </div>
 
-    <p class="admin-login-alt">
-      <a href="adminlogin.php">Ke llogari admin? Kyçu</a><br><br>
+    <div class="admin-register-password-grid">
+      <div class="admin-field">
+        <label for="password">Fjalëkalimi <span class="req">*</span></label>
+        <div class="admin-register-password-wrap">
+          <input id="password" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Të paktën 6 karaktere">
+          <button type="button" class="admin-register-password-toggle" data-password-target="password" aria-label="Shfaq fjalëkalimin">Shfaq</button>
+        </div>
+      </div>
+      <div class="admin-field">
+        <label for="password_confirm">Konfirmo fjalëkalimin <span class="req">*</span></label>
+        <div class="admin-register-password-wrap">
+          <input id="password_confirm" type="password" name="password_confirm" required minlength="6" autocomplete="new-password" placeholder="Shkruaje përsëri">
+          <button type="button" class="admin-register-password-toggle" data-password-target="password_confirm" aria-label="Shfaq konfirmimin e fjalëkalimit">Shfaq</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-register-security-note">
+      <span aria-hidden="true">🔒</span>
+      <p>Përdor një fjalëkalim të fortë dhe mos e ndaj me persona të tjerë.</p>
+    </div>
+
+    <button type="submit" class="admin-btn admin-btn-primary admin-btn-block admin-register-submit">
+      <span><?= $isFirstAdmin ? 'Krijo llogarinë admin' : 'Krijo administratorin' ?></span><span aria-hidden="true">→</span>
+    </button>
+
+    </form>
+    <footer class="admin-register-footer">
+      <a href="adminlogin.php">Ke llogari admin? <strong>Kyçu</strong></a>
       <a href="../welcome.php">← Kthehu te faqja kryesore</a>
-    </p>
-  </form>
-</div>
+    </footer>
+  </section>
+</main>
+
+<script>
+document.querySelectorAll('.admin-register-password-toggle').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var input = document.getElementById(button.dataset.passwordTarget);
+    if (!input) return;
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.textContent = show ? 'Fshih' : 'Shfaq';
+    button.setAttribute('aria-label', show ? 'Fshih fjalëkalimin' : 'Shfaq fjalëkalimin');
+  });
+});
+</script>
 
 </body>
 </html>

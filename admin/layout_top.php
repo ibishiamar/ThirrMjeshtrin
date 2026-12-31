@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="assets/css/admin.css?v=19">
+<link rel="stylesheet" href="assets/css/admin.css?v=20">
 </head>
 <body class="admin-body">
 
@@ -41,6 +41,7 @@
       <a href="requests.php"   class="<?= ($activeNav ?? '') === 'requests'   ? 'active' : '' ?>">📨 Kërkesat</a>
       <a href="reviews.php"    class="<?= ($activeNav ?? '') === 'reviews'    ? 'active' : '' ?>">⭐ Vlerësimet</a>
       <a href="categories.php" class="<?= ($activeNav ?? '') === 'categories' ? 'active' : '' ?>">📂 Kategoritë</a>
+      <a href="admin.php?settings=1" class="<?= ($activeNav ?? '') === 'settings' ? 'active' : '' ?>">⚙️ Cilësimet</a>
       <a href="logoutadmin.php">🚪 Dil</a>
       <button type="button" id="themeToggle" class="admin-nav-theme theme-toggle" aria-label="Kalo ne night mode" title="Kalo ne night mode" aria-pressed="false">
         <span class="theme-icon" aria-hidden="true">🌙</span><span class="theme-label">Night mode</span>

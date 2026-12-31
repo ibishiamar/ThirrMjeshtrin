@@ -1,6 +1,56 @@
 <?php
 require __DIR__ . '/../config.php';
 $admin = requireAdmin();
+$settingsOpen = isset($_GET['settings']);
+$settingsError = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_admin_settings') {
+    requireValidCsrfToken();
+    $firstName = trim($_POST['first_name'] ?? '');
+    $lastName = trim($_POST['last_name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $phone = trim($_POST['phone'] ?? '');
+    $currentPassword = (string)($_POST['current_password'] ?? '');
+    $newPassword = (string)($_POST['new_password'] ?? '');
+    $confirmPassword = (string)($_POST['confirm_password'] ?? '');
+
+    if ($firstName === '' || $lastName === '' || $email === '') {
+        $settingsError = 'Emri, mbiemri dhe emaili janë të detyrueshme.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $settingsError = 'Shkruaj një adresë emaili të vlefshme.';
+    } else {
+        $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id != ? LIMIT 1');
+        $stmt->execute([$email, (int)$admin['id']]);
+        if ($stmt->fetch()) {
+            $settingsError = 'Kjo adresë emaili përdoret nga një llogari tjetër.';
+        } elseif ($newPassword !== '' && strlen($newPassword) < 8) {
+            $settingsError = 'Fjalëkalimi i ri duhet të ketë të paktën 8 karaktere.';
+        } elseif ($newPassword !== '' && $newPassword !== $confirmPassword) {
+            $settingsError = 'Fjalëkalimi i ri dhe konfirmimi nuk përputhen.';
+        } elseif ($newPassword !== '') {
+            $stmt = $pdo->prepare("SELECT password_hash FROM users WHERE id = ? AND role = 'admin' LIMIT 1");
+            $stmt->execute([(int)$admin['id']]);
+            $passwordHash = $stmt->fetchColumn();
+            if (!$passwordHash || !password_verify($currentPassword, $passwordHash)) {
+                $settingsError = 'Fjalëkalimi aktual është i pasaktë.';
+            }
+        }
+
+        if ($settingsError === '') {
+            if ($newPassword !== '') {
+                $stmt = $pdo->prepare('UPDATE users SET first_name=?, last_name=?, email=?, phone=?, password_hash=? WHERE id=? AND role = \'admin\'');
+                $stmt->execute([$firstName, $lastName, $email, $phone, password_hash($newPassword, PASSWORD_BCRYPT), (int)$admin['id']]);
+            } else {
+                $stmt = $pdo->prepare('UPDATE users SET first_name=?, last_name=?, email=?, phone=? WHERE id=? AND role = \'admin\'');
+                $stmt->execute([$firstName, $lastName, $email, $phone, (int)$admin['id']]);
+            }
+            $_SESSION['admin_name'] = $firstName . ' ' . $lastName;
+            header('Location: admin.php?settings=1&saved=1');
+            exit;
+        }
+    }
+    $settingsOpen = true;
+}
 
 // ============ STATISTIKA KRYESORE ============
 $totalUsers    = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
@@ -95,11 +145,11 @@ $topArtisans = $pdo->query("
 ")->fetchAll();
 
 // ============ VARIABLAT E LAYOUT-IT ============
-$pageTitle   = 'Paneli';
-$pageEyebrow = 'Përmbledhje';
-$pageHeading = '👋 Mirë se erdhe, ' . $admin['first_name'];
-$pageSub     = 'Përmbledhje e shpejtë e platformës ThirrMjeshtrin.';
-$activeNav   = 'dashboard';
+$pageTitle   = $settingsOpen ? 'Cilësimet' : 'Paneli';
+$pageEyebrow = $settingsOpen ? 'Llogaria jote' : 'Përmbledhje';
+$pageHeading = $settingsOpen ? '⚙️ Cilësimet e administratorit' : '👋 Mirë se erdhe, ' . $admin['first_name'];
+$pageSub     = $settingsOpen ? 'Menaxho të dhënat dhe sigurinë e llogarisë së administratorit.' : 'Përmbledhje e shpejtë e platformës ThirrMjeshtrin.';
+$activeNav   = $settingsOpen ? 'settings' : 'dashboard';
 
 ob_start();
 ?>
@@ -112,6 +162,63 @@ $headerActions = ob_get_clean();
 
 require __DIR__ . '/layout_top.php';
 ?>
+
+<?php if ($settingsOpen): ?>
+<section class="admin-settings-wrap">
+  <div class="admin-card admin-settings-card">
+    <div class="admin-settings-intro">
+      <span class="admin-settings-mark" aria-hidden="true">⚙️</span>
+      <div>
+        <span class="admin-settings-kicker">KONTROLLI I LLOGARISË</span>
+        <h2>Profili i administratorit</h2>
+        <p>Përditëso të dhënat e kontaktit ose ndrysho fjalëkalimin.</p>
+      </div>
+    </div>
+
+    <?php if (isset($_GET['saved'])): ?>
+      <div class="admin-alert" role="status">✅ Cilësimet u ruajtën me sukses.</div>
+    <?php endif; ?>
+    <?php if ($settingsError !== ''): ?>
+      <div class="admin-alert admin-alert-error" role="alert"><?= e($settingsError) ?></div>
+    <?php endif; ?>
+
+    <form method="post" class="admin-settings-form">
+      <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+      <input type="hidden" name="action" value="save_admin_settings">
+
+      <div class="admin-settings-section">
+        <div class="admin-settings-section-title"><span>👤</span><div><h3>Të dhënat personale</h3><p>Informacioni bazë i llogarisë së administratorit.</p></div></div>
+        <div class="admin-settings-grid">
+          <label class="admin-settings-field"><span>Emri <b>*</b></span><input name="first_name" type="text" required maxlength="80" autocomplete="given-name" value="<?= e($_POST['first_name'] ?? $admin['first_name']) ?>"></label>
+          <label class="admin-settings-field"><span>Mbiemri <b>*</b></span><input name="last_name" type="text" required maxlength="80" autocomplete="family-name" value="<?= e($_POST['last_name'] ?? $admin['last_name']) ?>"></label>
+          <label class="admin-settings-field"><span>Email <b>*</b></span><input name="email" type="email" required autocomplete="email" value="<?= e($_POST['email'] ?? $admin['email']) ?>"></label>
+          <label class="admin-settings-field"><span>Telefoni</span><input name="phone" type="tel" autocomplete="tel" value="<?= e($_POST['phone'] ?? ($admin['phone'] ?? '')) ?>"></label>
+        </div>
+      </div>
+
+      <div class="admin-settings-section">
+        <div class="admin-settings-section-title"><span>🔐</span><div><h3>Siguria e llogarisë</h3><p>Fjalëkalimi aktual kërkohet për ndryshimin e fjalëkalimit.</p></div></div>
+        <div class="admin-settings-grid admin-settings-password-grid">
+          <label class="admin-settings-field admin-settings-field-wide"><span>Fjalëkalimi aktual</span><input name="current_password" type="password" autocomplete="current-password"></label>
+          <label class="admin-settings-field"><span>Fjalëkalimi i ri</span><input name="new_password" type="password" minlength="8" autocomplete="new-password" placeholder="Të paktën 8 karaktere"></label>
+          <label class="admin-settings-field"><span>Konfirmo fjalëkalimin</span><input name="confirm_password" type="password" minlength="8" autocomplete="new-password" placeholder="Shkruaje përsëri"></label>
+        </div>
+      </div>
+
+      <div class="admin-settings-actions">
+        <a href="admin.php" class="admin-btn admin-btn-ghost">Kthehu te dashboard-i</a>
+        <button type="submit" class="admin-btn admin-btn-primary">💾 Ruaj cilësimet</button>
+      </div>
+    </form>
+  </div>
+  <aside class="admin-card admin-settings-tip">
+    <div class="admin-settings-tip-icon">🛡️</div>
+    <h3>Siguro llogarinë</h3>
+    <p>Përdor një fjalëkalim të veçantë dhe mos e ndaj me persona të tjerë.</p>
+    <div class="admin-settings-tip-meta"><span>👤</span><div><small>Kyçur si</small><strong><?= e($admin['first_name'] . ' ' . $admin['last_name']) ?></strong></div></div>
+  </aside>
+</section>
+<?php else: ?>
 
 <!-- ================= STATS KRYESORE ================= -->
 <section class="admin-stats-grid">
@@ -304,6 +411,7 @@ require __DIR__ . '/layout_top.php';
     </div>
   <?php endif; ?>
 </section>
+<?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>

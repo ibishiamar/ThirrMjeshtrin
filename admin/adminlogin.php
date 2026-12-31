@@ -8,21 +8,27 @@ if (currentAdmin()) {
 }
 
 $error = '';
+$adminCount = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin'")->fetchColumn();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireValidCsrfToken();
-    $email = trim($_POST['email'] ?? '');
+    $adminName = trim(preg_replace('/\s+/', ' ', (string)($_POST['admin_name'] ?? '')));
     $pass  = $_POST['password'] ?? '';
 
-    if ($email === '' || $pass === '') {
-        $error = 'Plotëso email-in dhe fjalëkalimin.';
+    if ($adminName === '' || $pass === '') {
+        $error = 'Plotëso emrin dhe fjalëkalimin.';
     } else {
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? AND role = 'admin' LIMIT 1");
-        $stmt->execute([$email]);
-        $admin = $stmt->fetch();
+        $stmt = $pdo->prepare("SELECT * FROM users
+                               WHERE role = 'admin'
+                                 AND (LOWER(TRIM(CONCAT(first_name, ' ', last_name))) = LOWER(?)
+                                      OR LOWER(TRIM(first_name)) = LOWER(?))
+                               ORDER BY id ASC LIMIT 2");
+        $stmt->execute([$adminName, $adminName]);
+        $matchingAdmins = $stmt->fetchAll();
+        $admin = count($matchingAdmins) === 1 ? $matchingAdmins[0] : null;
 
         if (!$admin || !password_verify($pass, $admin['password_hash'])) {
-            $error = 'Email ose fjalëkalim i pasaktë.';
+            $error = 'Emri ose fjalëkalimi është i pasaktë.';
         } elseif ($admin['status'] !== 'active') {
             $error = 'Llogaria jote admin nuk është aktive.';
         } else {
@@ -56,43 +62,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/admin.css">
+<link rel="stylesheet" href="assets/css/admin-login.css?v=1">
 <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
-<body class="admin-login-body">
+<body class="admin-login-body admin-name-login-body">
+<main class="admin-name-login-wrap">
+  <section class="admin-name-login-card">
+    <header class="admin-name-login-hero">
+      <div class="admin-name-login-mark" aria-hidden="true">🛡️</div>
+      <span class="admin-name-login-kicker">THIRRMJESHTRIN ? ADMIN</span>
+      <h1>Mirë se u ktheve</h1>
+      <p>Hyr në panelin e administrimit me emrin dhe fjalëkalimin tënd.</p>
+    </header>
 
-<div class="admin-login-wrap">
-  <form method="post" class="admin-login-card" novalidate>
-    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
-    <div class="admin-login-logo">
-      <span>⚙️</span>
-      <h1>Admin Panel</h1>
-    </div>
-    <p class="admin-login-sub">Hyr me llogarinë tënde admin.</p>
+    <form method="post" class="admin-name-login-form" novalidate>
+      <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+      <?php if ($error): ?>
+        <div class="admin-alert admin-alert-error" role="alert"><?= e($error) ?></div>
+      <?php endif; ?>
 
-    <?php if ($error): ?>
-      <div class="admin-alert admin-alert-error"><?= e($error) ?></div>
-    <?php endif; ?>
+      <div class="admin-field">
+        <label for="admin_name">Emri i plotë <span class="req">*</span></label>
+        <input id="admin_name" type="text" name="admin_name" required autofocus autocomplete="username"
+               placeholder="Emër Mbiemër" value="<?= e($_POST['admin_name'] ?? '') ?>">
+        <small>Shkruaj emrin ose emrin e plotë siç është regjistruar.</small>
+      </div>
 
-    <div class="admin-field">
-      <label for="email">Email</label>
-      <input id="email" type="email" name="email" required autofocus
-             placeholder="admin@email.com" value="<?= e($_POST['email'] ?? '') ?>">
-    </div>
+      <div class="admin-field">
+        <label for="password">Fjalëkalimi <span class="req">*</span></label>
+        <div class="admin-name-login-password-wrap">
+          <input id="password" type="password" name="password" required minlength="6" autocomplete="current-password"
+                 placeholder="Fjalëkalimi yt">
+          <button type="button" class="admin-name-login-toggle" aria-label="Shfaq fjalëkalimin">Shfaq</button>
+        </div>
+      </div>
 
-    <div class="admin-field">
-      <label for="password">Fjalëkalimi</label>
-      <input id="password" type="password" name="password" required minlength="6"
-             placeholder="Fjalëkalimi yt">
-    </div>
+      <button type="submit" class="admin-btn admin-btn-primary admin-btn-block admin-name-login-submit">
+        <span>Hyr në panel</span><span aria-hidden="true">→</span>
+      </button>
+    </form>
 
-    <button type="submit" class="admin-btn admin-btn-primary admin-btn-block">🔓 Hyr</button>
-
-    <p class="admin-login-alt">
-      <a href="adminregister.php">Nuk ke admin? Regjistro admin të ri</a><br><br>
+    <footer class="admin-name-login-footer">
+      <?php if ($adminCount === 0): ?>
+        <a href="adminregister.php">Krijo llogarinë e parë admin</a>
+      <?php endif; ?>
       <a href="../welcome.php">← Kthehu te faqja kryesore</a>
-    </p>
-  </form>
-</div>
+    </footer>
+  </section>
+</main>
+
+<script>
+document.querySelectorAll('.admin-name-login-toggle').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var input = document.getElementById('password');
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.textContent = show ? 'Fshih' : 'Shfaq';
+    button.setAttribute('aria-label', show ? 'Fshih fjalëkalimin' : 'Shfaq fjalëkalimin');
+  });
+});
+</script>
 
 </body>
 </html>

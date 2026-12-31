@@ -18,6 +18,48 @@ if ($user['status'] !== 'active') {
 }
 
 $error = '';
+$isSettingsOpen = isset($_GET['settings']);
+
+// ============ CILËSIMET NGA DASHBOARD-I ============
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_dashboard_settings') {
+    requireValidCsrfToken();
+    $firstName = trim($_POST['first_name'] ?? '');
+    $lastName = trim($_POST['last_name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $phone = trim($_POST['phone'] ?? '');
+    $currentPassword = $_POST['current_password'] ?? '';
+    $newPassword = $_POST['new_password'] ?? '';
+    $confirmPassword = $_POST['confirm_password'] ?? '';
+
+    if ($firstName === '' || $lastName === '' || $email === '') {
+        $error = 'Emri, mbiemri dhe emaili janë të detyrueshme.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Shkruaj një email të vlefshëm.';
+    } else {
+        $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id != ? LIMIT 1');
+        $stmt->execute([$email, $user['id']]);
+        if ($stmt->fetch()) {
+            $error = 'Ky email përdoret nga një llogari tjetër.';
+        } elseif ($newPassword !== '' && $newPassword !== $confirmPassword) {
+            $error = 'Fjalëkalimi i ri dhe konfirmimi nuk përputhen.';
+        } elseif ($newPassword !== '' && strlen($newPassword) < 6) {
+            $error = 'Fjalëkalimi i ri duhet të ketë të paktën 6 karaktere.';
+        } elseif ($newPassword !== '' && !password_verify($currentPassword, $user['password_hash'])) {
+            $error = 'Fjalëkalimi aktual është i pasaktë.';
+        } else {
+            if ($newPassword !== '') {
+                $stmt = $pdo->prepare('UPDATE users SET first_name=?, last_name=?, email=?, phone=?, password_hash=? WHERE id=?');
+                $stmt->execute([$firstName, $lastName, $email, $phone, password_hash($newPassword, PASSWORD_BCRYPT), $user['id']]);
+            } else {
+                $stmt = $pdo->prepare('UPDATE users SET first_name=?, last_name=?, email=?, phone=? WHERE id=?');
+                $stmt->execute([$firstName, $lastName, $email, $phone, $user['id']]);
+            }
+            $_SESSION['dashboard_settings_success'] = true;
+            header('Location: dashboard.php?settings=1');
+            exit;
+        }
+    }
+}
 
 // ============ FUNKSIONI PËR IKONAT E KATEGORIVE ============
 if (!function_exists('getCategoryEmoji')) {
@@ -351,6 +393,9 @@ $chartViewsData = array_values($chartViews);
 $chartCallsData = array_values($chartCalls);
 
 $isFormOpen = ($edit || isset($_GET['new']));
+$settingsUserStmt = $pdo->prepare('SELECT first_name, last_name, email, phone FROM users WHERE id = ?');
+$settingsUserStmt->execute([$user['id']]);
+$settingsUser = $settingsUserStmt->fetch() ?: $user;
 
 // Kategoria e zgjedhur për formën
 $selectedCategoryId = $edit ? (int)$edit['category_id'] : 0;
@@ -406,7 +451,7 @@ foreach ($categories as $c) {
     </a>
     <nav>
       <a href="index.php">🏠 Home</a>
-      <a href="settings.php">⚙️ Cilësimet</a>
+      <a href="dashboard.php?settings=1"<?= $isSettingsOpen ? ' aria-current="page"' : '' ?>>⚙️ Cilësimet</a>
       <a href="logout.php">Dil (<?= e($user['first_name']) ?>)</a>
       <button type="button" id="themeToggle" class="theme-toggle" aria-label="Ndrysho temën" title="Ndrysho temën">
         <span class="theme-icon">🌙</span>
@@ -418,10 +463,10 @@ foreach ($categories as $c) {
 <main class="container">
   <section class="page-header">
     <div>
-      <h1><?= $isFormOpen ? ($edit ? 'Përditëso publikimin' : 'Publiko punë të re') : 'Paneli im i mjeshtrit' ?></h1>
-      <p><?= $isFormOpen ? 'Plotëso informacionin dhe ruaj ndryshimet.' : 'Menaxho publikimet e tua — çdo gjë në një vend.' ?></p>
+      <h1><?= $isSettingsOpen ? 'Cilësimet e llogarisë' : ($isFormOpen ? ($edit ? 'Përditëso publikimin' : 'Publiko punë të re') : 'Paneli im i mjeshtrit') ?></h1>
+      <p><?= $isSettingsOpen ? 'Përditëso të dhënat, fjalëkalimin dhe pamjen e panelit.' : ($isFormOpen ? 'Plotëso informacionin dhe ruaj ndryshimet.' : 'Menaxho publikimet e tua — çdo gjë në një vend.') ?></p>
     </div>
-    <?php if (!$isFormOpen): ?>
+    <?php if (!$isFormOpen && !$isSettingsOpen): ?>
       <a href="dashboard.php?new=1" class="btn btn-primary btn-lg btn-pulse">➕ Publiko punë të re</a>
     <?php else: ?>
       <a href="dashboard.php" class="btn btn-lg">← Kthehu te paneli</a>
@@ -440,7 +485,55 @@ foreach ($categories as $c) {
     <div class="alert alert-error"><?= e($error) ?></div>
   <?php endif; ?>
 
-  <?php if (!$isFormOpen): ?>
+  <?php if ($isSettingsOpen): ?>
+  <section class="form-card dashboard-settings-card reveal is-visible">
+    <div class="form-card-header">
+      <span class="settings-panel-kicker">LLOGARIA JOTE</span>
+      <h2>⚙️ Cilësimet e llogarisë</h2>
+      <p>Mbaji të dhënat e kontaktit të sakta dhe siguroje llogarinë.</p>
+    </div>
+
+    <?php if (!empty($_SESSION['dashboard_settings_success'])): ?>
+      <div class="alert alert-success">✅ Cilësimet u ruajtën me sukses.</div>
+      <?php unset($_SESSION['dashboard_settings_success']); ?>
+    <?php endif; ?>
+
+    <form method="post" class="dashboard-settings-form">
+      <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+      <input type="hidden" name="action" value="save_dashboard_settings">
+      <div class="form-section">
+        <h3>👤 Të dhënat personale</h3>
+        <div class="form-grid">
+          <div class="form-field"><label for="settings-first-name">Emri *</label><input id="settings-first-name" type="text" name="first_name" required maxlength="80" value="<?= e($settingsUser['first_name'] ?? '') ?>"></div>
+          <div class="form-field"><label for="settings-last-name">Mbiemri *</label><input id="settings-last-name" type="text" name="last_name" required maxlength="80" value="<?= e($settingsUser['last_name'] ?? '') ?>"></div>
+          <div class="form-field"><label for="settings-email">Email *</label><input id="settings-email" type="email" name="email" required value="<?= e($settingsUser['email'] ?? '') ?>"></div>
+          <div class="form-field"><label for="settings-phone">Telefoni</label><input id="settings-phone" type="tel" name="phone" value="<?= e($settingsUser['phone'] ?? '') ?>"></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>🔐 Ndrysho fjalëkalimin</h3>
+        <p class="field-hint settings-password-hint">Lëri bosh këto fusha nëse nuk dëshiron ta ndryshosh fjalëkalimin.</p>
+        <div class="form-grid">
+          <div class="form-field form-field-full"><label for="settings-current-password">Fjalëkalimi aktual</label><input id="settings-current-password" type="password" name="current_password" autocomplete="current-password"></div>
+          <div class="form-field"><label for="settings-new-password">Fjalëkalimi i ri</label><input id="settings-new-password" type="password" name="new_password" minlength="6" autocomplete="new-password" placeholder="Të paktën 6 karaktere"></div>
+          <div class="form-field"><label for="settings-confirm-password">Konfirmo fjalëkalimin</label><input id="settings-confirm-password" type="password" name="confirm_password" minlength="6" autocomplete="new-password" placeholder="Shkruaje përsëri"></div>
+        </div>
+      </div>
+
+      <div class="dashboard-theme-control">
+        <span class="dashboard-settings-icon" aria-hidden="true">☀️</span>
+        <div><strong>Pamja e dashboard-it</strong><small>Zgjidh temën që preferon në këtë pajisje.</small></div>
+        <div class="dashboard-theme-actions"><button type="button" class="btn btn-sm" onclick="ThirrTheme.set('light')">☀️ Ditë</button><button type="button" class="btn btn-sm" onclick="ThirrTheme.set('dark')">🌙 Natë</button></div>
+      </div>
+      <div class="form-actions dashboard-settings-actions">
+        <button type="submit" class="btn btn-primary btn-lg">💾 Ruaj cilësimet</button>
+        <a href="dashboard.php" class="btn btn-lg">Kthehu te dashboard-i</a>
+      </div>
+    </form>
+    <a class="dashboard-advanced-settings" href="settings.php">Cilësime të avancuara të llogarisë <span aria-hidden="true">→</span></a>
+  </section>
+  <?php elseif (!$isFormOpen): ?>
   <!-- ================= PAMJA KRYESORE (DASHBOARD) ================= -->
   <div class="dash-stack">
     <section class="profile-hero reveal">
@@ -677,6 +770,7 @@ foreach ($categories as $c) {
   </section>
   <?php endif; ?>
 
+  <?php if (!$isSettingsOpen): ?>
   <!-- LISTA E PUBLIKIMEVE -->
   <section class="listings-section">
     <div class="listings-header">
@@ -740,6 +834,7 @@ foreach ($categories as $c) {
       <?php endforeach; ?>
     </ul>
   </section>
+  <?php endif; ?>
   <?php endif; ?>
 </main>
 
