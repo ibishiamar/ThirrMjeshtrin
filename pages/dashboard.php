@@ -421,7 +421,7 @@ foreach ($categories as $c) {
       if (theme === 'dark') document.documentElement.classList.add('dark');
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/dashboard.css?v=11">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=12">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/reviews.css">
   <link rel="stylesheet" href="assets/css/analytics.css">
@@ -684,8 +684,8 @@ foreach ($categories as $c) {
                     </span>
                   </button>
 
-                  <div class="custom-select-menu" role="listbox">
-                    <input type="text" class="custom-select-search" placeholder="🔍 Kërko kategori...">
+                  <div class="custom-select-menu" role="listbox" aria-label="Kategoritë e shërbimeve">
+                    <input type="search" class="custom-select-search" aria-label="Kërko kategori" placeholder="🔍 Shkruaj p.sh. elektricist, internet..." autocomplete="off">
 
                     <div class="custom-select-option <?= $selectedCategoryId === 0 ? 'selected' : '' ?>"
                          data-value="" data-label="Zgjidh kategorinë" role="option">
@@ -703,8 +703,10 @@ foreach ($categories as $c) {
                         <span><?= e($c['name_sq']) ?></span>
                       </div>
                     <?php endforeach; ?>
+                    <div class="custom-select-no-results" hidden>Nuk u gjet kategori. Provo një fjalë tjetër.</div>
                   </div>
                 </div>
+                <p class="category-search-hint">Zgjidh kategorinë që përshkruan më mirë shërbimin tënd. Mund të kërkosh me emër.</p>
               </div>
 
               <div class="form-field">
@@ -980,6 +982,10 @@ function updateFileName(input) {
   var labelSpan = trigger.querySelector('.selected-label');
   var options = dropdown.querySelectorAll('.custom-select-option');
   var searchInput = dropdown.querySelector('.custom-select-search');
+  var noResults = dropdown.querySelector('.custom-select-no-results');
+
+  // Keep clicks inside the dropdown from reaching the outside-click closer.
+  dropdown.addEventListener('click', function (e) { e.stopPropagation(); });
 
   trigger.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -987,7 +993,10 @@ function updateFileName(input) {
       if (d !== dropdown) d.classList.remove('open');
     });
     dropdown.classList.toggle('open');
-    if (searchInput && dropdown.classList.contains('open')) searchInput.focus();
+    if (searchInput && dropdown.classList.contains('open')) {
+      menu.scrollTop = 0;
+      searchInput.focus();
+    }
   });
 
   options.forEach(function (opt) {
@@ -1000,6 +1009,10 @@ function updateFileName(input) {
       hiddenInput.value = val;
       labelSpan.textContent = (emoji ? emoji + ' ' : '') + label;
 
+      if (searchInput) searchInput.value = '';
+      options.forEach(function (option) { option.style.display = 'flex'; });
+      if (noResults) noResults.hidden = true;
+
       options.forEach(function (o) { o.classList.remove('selected'); });
       opt.classList.add('selected');
       dropdown.classList.remove('open');
@@ -1007,11 +1020,23 @@ function updateFileName(input) {
   });
 
   if (searchInput) {
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') e.preventDefault();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        dropdown.classList.remove('open');
+        trigger.focus();
+      }
+    });
     searchInput.addEventListener('input', function () {
       var q = this.value.toLowerCase().trim();
+      var visible = 0;
       options.forEach(function (opt) {
-        opt.style.display = opt.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+        var matches = opt.textContent.toLowerCase().includes(q);
+        opt.style.display = matches ? 'flex' : 'none';
+        if (matches && opt.dataset.value) visible++;
       });
+      if (noResults) noResults.hidden = !q || visible > 0;
     });
   }
 

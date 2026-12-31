@@ -576,6 +576,60 @@ html.dark footer, body.dark footer { background: #0E0D0B; border-top: 1px solid 
     .logo-tagline { display: none; }
 }
 
+/* Compact, touch-friendly category picker on the welcome page */
+.search-box-premium { position: relative; z-index: 20; overflow: visible; }
+.welcome-category-select { position: relative; width: 100%; z-index: 1; user-select: none; }
+.welcome-category-select.open { z-index: 100; }
+.welcome-category-select .custom-select-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 46px; padding: 0 13px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--input-bg); color: var(--dark); font: 600 14px var(--font);
+    text-align: left; cursor: pointer; transition: var(--transition);
+}
+.welcome-category-select .custom-select-trigger:hover,
+.welcome-category-select.open .custom-select-trigger { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 134, 11, .13); }
+.welcome-category-select .selected-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome-category-select .arrow { width: 17px; height: 17px; flex: 0 0 auto; color: var(--muted); transition: transform .18s ease; }
+.welcome-category-select.open .arrow { color: var(--gold); transform: rotate(180deg); }
+.welcome-category-select .custom-select-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 300;
+    max-height: min(320px, 38vh); overflow-y: auto; overscroll-behavior: contain;
+    padding: 7px; border: 1px solid var(--border); border-radius: 14px;
+    background: var(--card-bg); color: var(--dark); box-shadow: var(--shadow-lg);
+    opacity: 0; visibility: hidden; transform: translateY(-5px);
+    transition: opacity .16s ease, transform .16s ease, visibility .16s;
+    -webkit-overflow-scrolling: touch;
+}
+.welcome-category-select.open .custom-select-menu { opacity: 1; visibility: visible; transform: translateY(0); }
+.welcome-category-select .custom-select-search {
+    position: sticky; top: 0; z-index: 2; display: block; width: 100%; min-height: 42px;
+    margin: 0 0 6px; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--input-bg); color: var(--dark);
+    font: 600 13px var(--font); outline: none; user-select: text;
+}
+.welcome-category-select .custom-select-search:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 134, 11, .12); }
+.welcome-category-select .custom-select-option { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 8px 10px; border-radius: 9px; color: var(--dark); font-size: 13px; font-weight: 600; cursor: pointer; }
+.welcome-category-select .custom-select-option:hover,
+.welcome-category-select .custom-select-option.selected { background: var(--dd-selected, rgba(184, 134, 11, .16)); color: var(--gold-light); }
+.welcome-category-select .custom-select-option .emoji { width: 22px; flex: 0 0 auto; text-align: center; font-size: 15px; }
+.welcome-category-select .custom-select-no-results { padding: 16px 10px; color: var(--muted); font-size: 12px; text-align: center; }
+.search-feedback { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto 22px; padding: 14px 18px; border: 1px solid; border-radius: 14px; font-size: 14px; line-height: 1.5; }
+.search-feedback-icon { flex: 0 0 auto; font-size: 20px; }
+.search-feedback-found { border-color: rgba(28, 135, 87, .24); background: rgba(28, 135, 87, .08); color: var(--dark); }
+.search-feedback-found strong { color: #16804f; }
+.search-feedback-empty { border-color: rgba(184, 134, 11, .25); background: rgba(184, 134, 11, .08); color: var(--dark); }
+html.dark .search-feedback-found, body.dark .search-feedback-found { background: rgba(28, 135, 87, .12); }
+html.dark .search-feedback-empty, body.dark .search-feedback-empty { background: rgba(184, 134, 11, .1); }
+@media (max-width: 768px) {
+    .search-box-premium { gap: 13px; }
+    .welcome-category-select .custom-select-menu { max-height: min(300px, 36vh); }
+    .search-feedback { margin-bottom: 18px; padding: 12px 14px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .welcome-category-select .custom-select-menu, .welcome-category-select .arrow { transition: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;

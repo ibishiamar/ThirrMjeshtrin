@@ -553,6 +553,38 @@ html.dark .file-input-name.has-file { color: #E0AE3B; }
 
 .custom-select-search:focus { border-color: var(--gold); }
 
+/* Keep the category search visible above the filtered options. */
+.custom-select-menu .custom-select-search {
+  position: sticky !important;
+  top: 0 !important;
+  left: auto !important;
+  right: auto !important;
+  z-index: 20 !important;
+  display: block !important;
+  width: 100%;
+  margin: 0 0 7px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text);
+  box-shadow: 0 5px 12px rgba(20, 18, 14, .08);
+  user-select: text;
+}
+.custom-select-menu .custom-select-search:focus { border-color: var(--gold); }
+.custom-select-no-results {
+  padding: 18px 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.category-search-hint { margin: 7px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+html.dark .custom-select-menu .custom-select-search {
+  background: #27231B;
+  color: #F2EEE4;
+  border-color: rgba(224, 174, 59, .34);
+}
+
 /* Scrollbar i hollë modern */
 .custom-select-menu::-webkit-scrollbar { width: 6px; }
 .custom-select-menu::-webkit-scrollbar-track {

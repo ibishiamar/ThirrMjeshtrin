@@ -109,13 +109,19 @@
     var options = dropdown.querySelectorAll('.custom-select-option');
     var searchInput = dropdown.querySelector('.custom-select-search');
 
+    // Do not let clicks inside the popup reach the document-level closer.
+    dropdown.addEventListener('click', function (e) { e.stopPropagation(); });
+
     trigger.addEventListener('click', function (e) {
       e.stopPropagation();
       document.querySelectorAll('.custom-select.open').forEach(function (d) {
         if (d !== dropdown) d.classList.remove('open');
       });
       dropdown.classList.toggle('open');
-      if (searchInput && dropdown.classList.contains('open')) searchInput.focus();
+      if (searchInput && dropdown.classList.contains('open')) {
+        menu.scrollTop = 0;
+        searchInput.focus();
+      }
     });
 
     options.forEach(function (opt) {
@@ -127,6 +133,8 @@
 
         hiddenInput.value = val;
         labelSpan.textContent = (emoji ? emoji + ' ' : '') + label;
+        if (searchInput) searchInput.value = '';
+        options.forEach(function (o) { o.style.display = 'flex'; });
 
         options.forEach(function (o) { o.classList.remove('selected'); });
         opt.classList.add('selected');
@@ -135,6 +143,14 @@
     });
 
     if (searchInput) {
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') e.preventDefault();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          dropdown.classList.remove('open');
+          trigger.focus();
+        }
+      });
       searchInput.addEventListener('input', function () {
         var q = this.value.toLowerCase().trim();
         options.forEach(function (opt) {

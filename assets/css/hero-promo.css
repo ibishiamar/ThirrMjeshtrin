@@ -1,0 +1,53 @@
+/* Animated hero promotion */
+.hero-grid { grid-template-columns: minmax(0, 1.08fr) minmax(340px, .92fr); gap: clamp(24px, 5vw, 72px); }
+.hero-ad-stage { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 410px; padding: 24px 16px; }
+.hero-ad-orbit { position: absolute; z-index: -1; width: 340px; height: 340px; border: 1px solid rgba(224, 174, 59, .22); border-radius: 50%; }
+.hero-ad-orbit::before, .hero-ad-orbit::after { content: ''; position: absolute; border: 1px dashed rgba(224, 174, 59, .23); border-radius: 50%; }
+.hero-ad-orbit::before { inset: 24px; }
+.hero-ad-orbit::after { inset: 54px; }
+.hero-ad-orbit-one { animation: heroAdOrbit 26s linear infinite; }
+.hero-ad-orbit-two { width: 255px; height: 255px; border-style: dashed; animation: heroAdOrbit 32s linear infinite reverse; }
+.hero-ad-card { position: relative; width: min(100%, 370px); padding: 21px 22px 20px; overflow: hidden; border: 1px solid var(--border); border-radius: 25px; background: var(--card-bg); box-shadow: 0 26px 65px rgba(0, 0, 0, .24), 0 0 48px rgba(224, 174, 59, .11); animation: heroAdFloat 5s ease-in-out infinite; }
+.hero-ad-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, var(--gold-light), var(--gold), transparent); background-size: 200% 100%; animation: heroAdShine 4s linear infinite; }
+.hero-ad-card-top { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.hero-ad-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #27C989; box-shadow: 0 0 0 5px rgba(39, 201, 137, .13); animation: heroAdPulse 1.8s ease-in-out infinite; }
+.hero-ad-spark { margin-left: auto; color: var(--gold-light); font-size: 20px; animation: heroAdSpark 2.8s ease-in-out infinite; }
+.hero-ad-illustration { position: relative; display: grid; place-items: center; height: 142px; margin: 12px 0 5px; border: 1px solid rgba(224, 174, 59, .16); border-radius: 19px; background: radial-gradient(circle at 50% 54%, rgba(224, 174, 59, .18), transparent 58%), linear-gradient(135deg, rgba(224, 174, 59, .06), rgba(224, 174, 59, .015)); }
+.hero-ad-house { display: grid; place-items: center; width: 94px; height: 94px; border: 1px solid rgba(224, 174, 59, .35); border-radius: 28px; background: rgba(224, 174, 59, .11); font-size: 50px; filter: drop-shadow(0 9px 15px rgba(0, 0, 0, .18)); animation: heroAdHouse 3.5s ease-in-out infinite; }
+.hero-ad-tool { position: absolute; display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); box-shadow: 0 8px 18px rgba(0, 0, 0, .16); font-size: 20px; }
+.hero-ad-tool-left { left: calc(50% - 99px); top: 27px; animation: heroAdBob 3.6s ease-in-out infinite; }
+.hero-ad-tool-right { right: calc(50% - 104px); bottom: 21px; animation: heroAdBob 3.6s ease-in-out -1.7s infinite; }
+.hero-ad-check { position: absolute; left: calc(50% + 45px); top: 17px; display: grid; place-items: center; width: 27px; height: 27px; border: 3px solid var(--card-bg); border-radius: 50%; background: #27C989; color: #fff; font-size: 14px; font-weight: 900; box-shadow: 0 5px 12px rgba(39, 201, 137, .28); }
+.hero-ad-card-copy { padding: 14px 2px 13px; }
+.hero-ad-kicker { color: var(--gold-light); font-size: 9px; font-weight: 900; letter-spacing: .13em; }
+.hero-ad-card-copy h2 { margin: 6px 0 5px; color: var(--dark); font-size: clamp(19px, 2vw, 23px); font-weight: 850; letter-spacing: -.04em; }
+.hero-ad-card-copy p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.hero-ad-cta { display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 0 15px; border: 1px solid rgba(224, 174, 59, .5); border-radius: 13px; background: linear-gradient(110deg, var(--gold), var(--gold-light)); color: #211A0D; font-size: 12px; font-weight: 850; transition: transform .2s ease, box-shadow .2s ease; }
+.hero-ad-cta:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(224, 174, 59, .28); }
+.hero-ad-cta span { font-size: 18px; }
+.hero-ad-location { display: flex; align-items: center; gap: 10px; margin: 3px 0 14px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 12px; background: rgba(224, 174, 59, .055); }
+.hero-ad-location > span { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; border-radius: 10px; background: var(--gold-soft); font-size: 16px; }
+.hero-ad-location strong, .hero-ad-location small { display: block; }
+.hero-ad-location strong { color: var(--dark); font-size: 10px; }
+.hero-ad-location small { margin-top: 2px; color: var(--muted); font-size: 9px; }
+@keyframes heroAdOrbit { to { transform: rotate(360deg); } }
+@keyframes heroAdFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes heroAdBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes heroAdHouse { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+@keyframes heroAdPulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(39, 201, 137, .10); } 50% { box-shadow: 0 0 0 7px rgba(39, 201, 137, .02); } }
+@keyframes heroAdSpark { 0%, 100% { opacity: .65; transform: scale(.85) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(18deg); } }
+@keyframes heroAdShine { to { background-position: -200% 0; } }
+@media (max-width: 1024px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 8px; }
+  .hero-content { max-width: 720px; }
+  .hero-ad-stage { min-height: 370px; max-width: 520px; width: 100%; margin: -2px auto 0; }
+}
+@media (max-width: 520px) {
+  .hero-ad-stage { min-height: 345px; padding: 18px 7px; }
+  .hero-ad-card { width: min(100%, 340px); padding: 17px; border-radius: 21px; }
+  .hero-ad-orbit { width: 290px; height: 290px; }
+  .hero-ad-orbit-two { width: 225px; height: 225px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-ad-orbit, .hero-ad-card, .hero-ad-live-dot, .hero-ad-spark, .hero-ad-house, .hero-ad-tool, .hero-ad-card::before { animation: none !important; }
+}

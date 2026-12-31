@@ -83,6 +83,7 @@ $sql .= " ORDER BY a.created_at DESC";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $artisans = $stmt->fetchAll();
+$hasActiveSearch = $q !== '' || $category > 0 || $city > 0 || $minRating > 0;
 
 $categories = $pdo->query("SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order, id")->fetchAll();
 $cities     = $pdo->query("SELECT * FROM cities ORDER BY id")->fetchAll();
@@ -149,7 +150,8 @@ foreach ($cities as $c) {
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="assets/css/theme.css">
     <link rel="stylesheet" href="assets/css/animations.css?v=1.0">
-    <link rel="stylesheet" href="assets/css/welcome.css">
+    <link rel="stylesheet" href="assets/css/welcome.css?v=2">
+    <link rel="stylesheet" href="assets/css/hero-promo.css?v=2">
     <link rel="stylesheet" href="assets/css/reviews.css">
     <link rel="stylesheet" href="assets/css/chatbot.css">
 </head>
@@ -270,30 +272,32 @@ foreach ($cities as $c) {
                     <div class="hero-stat"><strong><?= $totalCategories ?></strong><span>Kategori</span></div>
                 </div>
             </div>
-            <div class="hero-visual" aria-hidden="true">
-                <div class="hero-card hero-card-1">
-                    <span class="hero-card-icon">⚡</span>
-                    <div><strong>Elektricistë</strong><small>Instalime &amp; riparime</small></div>
-                </div>
-                <div class="hero-card hero-card-2">
-                    <span class="hero-card-icon">🔧</span>
-                    <div><strong>Hidraulikë</strong><small>Ujë, ngrohje, kanalizim</small></div>
-                </div>
-                <div class="hero-card hero-card-3">
-                    <span class="hero-card-icon">🛠️</span>
-                    <div><strong>Mekanikë</strong><small>Auto &amp; industri</small></div>
-                </div>
-                <div class="hero-card hero-card-4">
-                    <span class="hero-card-icon">🏠</span>
-                    <div><strong>Renovime</strong><small>Ndërtim &amp; bojatisje</small></div>
+            <div class="hero-ad-stage" aria-label="Gjej një profesionist afër teje">
+                <div class="hero-ad-orbit hero-ad-orbit-one" aria-hidden="true"></div>
+                <div class="hero-ad-orbit hero-ad-orbit-two" aria-hidden="true"></div>
+                <div class="hero-ad-card">
+                    <div class="hero-ad-card-top"><span class="hero-ad-live-dot"></span> Zgjidhje afër teje <span class="hero-ad-spark" aria-hidden="true">✦</span></div>
+                    <div class="hero-ad-illustration" aria-hidden="true">
+                        <span class="hero-ad-tool hero-ad-tool-left">🔧</span>
+                        <span class="hero-ad-house">🏠</span>
+                        <span class="hero-ad-tool hero-ad-tool-right">⚡</span>
+                        <span class="hero-ad-check">✓</span>
+                    </div>
+                    <div class="hero-ad-card-copy">
+                        <span class="hero-ad-kicker">NJË KËRKIM. MË SHUMË MUNDËSI.</span>
+                        <h2>Problemi yt, mjeshtri i duhur.</h2>
+                        <p>Gjej profesionistë sipas shërbimit dhe qytetit.</p>
+                    </div>
+                    <div class="hero-ad-location"><span aria-hidden="true">📍</span><div><strong>Në qytetin tënd</strong><small>Kontakto mjeshtrin direkt</small></div></div>
+                    <a class="hero-ad-cta" href="#search">Fillo kërkimin <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="search-section">
+    <section class="search-section" id="search">
         <div class="container">
-            <form method="get" class="search-box-premium" role="search">
+            <form method="get" action="#artisans" class="search-box-premium" role="search">
                 <div class="search-field">
                     <label for="q-input">Çfarë shërbimi kërkon?</label>
                     <input id="q-input" type="text" name="q" placeholder="P.sh. Elektricist, hidraulik..." value="<?= e($q) ?>">
@@ -308,15 +312,37 @@ foreach ($cities as $c) {
                     </select>
                 </div>
                 <div class="search-field">
-                    <label for="category-select">Kategoria</label>
-                    <select id="category-select" name="category">
-                        <option value="">Të gjitha kategoritë</option>
-                        <?php foreach ($categories as $c):
-                            $catEmoji = getCategoryEmoji($c);
-                        ?>
-                            <option value="<?= (int)$c['id'] ?>" <?= $category === (int)$c['id'] ? 'selected' : '' ?>><?= e($catEmoji . ' ' . $c['name_sq']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <label>Kategoria</label>
+                    <div class="custom-select welcome-category-select" id="categoryDropdown">
+                        <input type="hidden" name="category" id="category-input" value="<?= $category > 0 ? (int)$category : '' ?>">
+                        <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="selected-label">
+                                <?php
+                                $selectedCategoryLabel = "T\u{00eb} gjitha kategorit\u{00eb}";
+                                foreach ($categories as $categoryOption) {
+                                    if ((int)$categoryOption['id'] === $category) {
+                                        $selectedCategoryLabel = getCategoryEmoji($categoryOption) . ' ' . $categoryOption['name_sq'];
+                                        break;
+                                    }
+                                }
+                                echo e($selectedCategoryLabel);
+                                ?>
+                            </span>
+                            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        <div class="custom-select-menu" role="listbox" aria-label="Kategorit&euml;">
+                            <input type="search" class="custom-select-search" aria-label="K&euml;rko kategori" placeholder="Shkruaj emrin e kategoris&euml;..." autocomplete="off">
+                            <div class="custom-select-option <?= $category === 0 ? 'selected' : '' ?>" data-value="" data-label="T&euml; gjitha kategorit&euml;" role="option">
+                                <span class="emoji">&#128193;</span><span>T&euml; gjitha kategorit&euml;</span>
+                            </div>
+                            <?php foreach ($categories as $c): $catEmoji = getCategoryEmoji($c); ?>
+                                <div class="custom-select-option <?= $category === (int)$c['id'] ? 'selected' : '' ?>" data-value="<?= (int)$c['id'] ?>" data-label="<?= e($c['name_sq']) ?>" role="option">
+                                    <span class="emoji"><?= e($catEmoji) ?></span><span><?= e($c['name_sq']) ?></span>
+                                </div>
+                            <?php endforeach; ?>
+                            <div class="custom-select-no-results" hidden>Nuk u gjet kategori. Provo nj&euml; fjal&euml; tjet&euml;r.</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="search-field">
                     <label for="rating-select">Vlerësimi</label>
@@ -364,6 +390,20 @@ foreach ($cities as $c) {
         <div class="container">
             <h2 class="section-title">Mjeshtrit më të fundit</h2>
             <p class="section-subtitle">Zbulo profesionistët që ofrojnë shërbime në qytetin tënd.</p>
+
+            <?php if ($hasActiveSearch): ?>
+                <?php if (!empty($artisans)): ?>
+                    <div class="search-feedback search-feedback-found" role="status" aria-live="polite">
+                        <span class="search-feedback-icon" aria-hidden="true">&#9989;</span>
+                        <span><?= count($artisans) === 1 ? 'U gjet 1 mjesht&euml;r' : 'U gjet&euml;n ' . count($artisans) . ' rezultate' ?> q&euml; p&euml;rputhen me k&euml;rkimin.</span>
+                    </div>
+                <?php else: ?>
+                    <div class="search-feedback search-feedback-empty" role="status" aria-live="polite">
+                        <span class="search-feedback-icon" aria-hidden="true">&#128533;</span>
+                        <span>Nuk u gjet asnj&euml; shpallje q&euml; p&euml;rputhet me k&euml;rkimin. Provo nj&euml; fjal&euml; ose filt&euml;r tjet&euml;r.</span>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
 
             <?php if (empty($artisans)): ?>
                 <div class="empty-state">
@@ -864,6 +904,7 @@ foreach ($cities as $c) {
 </script>
 
 <script src="assets/js/theme.js"></script>
+<script src="assets/js/categories-dropdown.js?v=2"></script>
 <script src="assets/js/chatbot.js"></script>
 <script src="assets/js/animation.js"></script>
 

@@ -89,6 +89,7 @@ $sql .= " ORDER BY a.created_at DESC";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $artisans = $stmt->fetchAll();
+$hasActiveSearch = $q !== '' || $category > 0 || $city > 0;
 
 $categories = $pdo->query("SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order, id")->fetchAll();
 $cities     = $pdo->query("SELECT * FROM cities ORDER BY id")->fetchAll();
@@ -146,8 +147,9 @@ $totalCategories = (int)$pdo->query("SELECT COUNT(*) FROM categories WHERE is_ac
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="assets/css/theme.css">
-  <link rel="stylesheet" href="assets/css/index.css">
+  <link rel="stylesheet" href="assets/css/index.css?v=4">
   <link rel="stylesheet" href="assets/css/animations.css?v=1.0">
+  <link rel="stylesheet" href="assets/css/hero-promo.css?v=2">
 </head>
 <body>
 
@@ -221,13 +223,33 @@ $totalCategories = (int)$pdo->query("SELECT COUNT(*) FROM categories WHERE is_ac
           <div class="hero-stat"><strong><?= $totalCategories ?></strong><span>Kategori</span></div>
         </div>
       </div>
+      <div class="hero-ad-stage" aria-label="Gjej një profesionist afër teje">
+        <div class="hero-ad-orbit hero-ad-orbit-one" aria-hidden="true"></div>
+        <div class="hero-ad-orbit hero-ad-orbit-two" aria-hidden="true"></div>
+        <div class="hero-ad-card">
+          <div class="hero-ad-card-top"><span class="hero-ad-live-dot"></span> Zgjidhje afër teje <span class="hero-ad-spark" aria-hidden="true">✦</span></div>
+          <div class="hero-ad-illustration" aria-hidden="true">
+            <span class="hero-ad-tool hero-ad-tool-left">🔧</span>
+            <span class="hero-ad-house">🏠</span>
+            <span class="hero-ad-tool hero-ad-tool-right">⚡</span>
+            <span class="hero-ad-check">✓</span>
+          </div>
+          <div class="hero-ad-card-copy">
+            <span class="hero-ad-kicker">NJË KËRKIM. MË SHUMË MUNDËSI.</span>
+            <h2>Problemi yt, mjeshtri i duhur.</h2>
+            <p>Gjej profesionistë sipas shërbimit dhe qytetit.</p>
+          </div>
+          <div class="hero-ad-location"><span aria-hidden="true">📍</span><div><strong>Në qytetin tënd</strong><small>Kontakto mjeshtrin direkt</small></div></div>
+          <a class="hero-ad-cta" href="#search">Fillo kërkimin <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- SEARCH -->
-  <section class="search-section">
+  <section class="search-section" id="search">
     <div class="container">
-      <form method="get" class="search-box-premium" role="search">
+      <form method="get" action="#artisans" class="search-box-premium" role="search">
         <div class="search-field">
           <label for="q-input">Çfarë shërbimi kërkon?</label>
           <input id="q-input" type="text" name="q" placeholder="P.sh. Elektricist, hidraulik..." value="<?= e($q) ?>">
@@ -318,6 +340,20 @@ $totalCategories = (int)$pdo->query("SELECT COUNT(*) FROM categories WHERE is_ac
     <div class="container">
       <h2 class="section-title">Mjeshtrit e gjetur <span class="count-badge"><?= count($artisans) ?></span></h2>
       <p class="section-subtitle">Zbulo profesionistët që ofrojnë shërbime në qytetin tënd.</p>
+
+      <?php if ($hasActiveSearch): ?>
+        <?php if (!empty($artisans)): ?>
+          <div class="search-feedback search-feedback-found" role="status" aria-live="polite">
+            <span class="search-feedback-icon" aria-hidden="true">&#9989;</span>
+            <span><?= count($artisans) === 1 ? 'U gjet 1 mjesht&euml;r' : 'U gjet&euml;n ' . count($artisans) . ' rezultate' ?> q&euml; p&euml;rputhen me k&euml;rkimin.</span>
+          </div>
+        <?php else: ?>
+          <div class="search-feedback search-feedback-empty" role="status" aria-live="polite">
+            <span class="search-feedback-icon" aria-hidden="true">&#128533;</span>
+            <span>Nuk u gjet asnj&euml; shpallje q&euml; p&euml;rputhet me k&euml;rkimin. Provo nj&euml; fjal&euml; ose filt&euml;r tjet&euml;r.</span>
+          </div>
+        <?php endif; ?>
+      <?php endif; ?>
 
       <?php if (empty($artisans)): ?>
         <div class="empty-state">
@@ -471,7 +507,7 @@ $totalCategories = (int)$pdo->query("SELECT COUNT(*) FROM categories WHERE is_ac
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="assets/js/index.js"></script>
+<script src="assets/js/index.js?v=2"></script>
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/animation.js"></script>
 

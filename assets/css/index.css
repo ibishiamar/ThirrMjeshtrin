@@ -326,6 +326,14 @@ html.dark .distance-badge-card, body.dark .distance-badge-card { background: rgb
 .btn-call { width: 42px; padding: 0; }
 
 .empty-state { text-align: center; padding: 60px 20px; }
+.search-feedback { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 0 auto 22px; padding: 14px 18px; border: 1px solid; border-radius: 14px; font-size: 14px; line-height: 1.5; }
+.search-feedback-icon { flex: 0 0 auto; font-size: 20px; }
+.search-feedback-found { border-color: rgba(28, 135, 87, .24); background: rgba(28, 135, 87, .08); color: var(--dark); }
+.search-feedback-found strong { color: #16804f; }
+.search-feedback-empty { border-color: rgba(184, 134, 11, .25); background: rgba(184, 134, 11, .08); color: var(--dark); }
+html.dark .search-feedback-found, body.dark .search-feedback-found { background: rgba(28, 135, 87, .12); }
+html.dark .search-feedback-empty, body.dark .search-feedback-empty { background: rgba(184, 134, 11, .1); }
+@media (max-width: 768px) { .search-feedback { margin-bottom: 18px; padding: 12px 14px; font-size: 13px; } }
 .empty-icon { font-size: 52px; margin-bottom: 10px; }
 .empty-state h3 { margin: 0 0 6px; font-size: 1.25rem; color: var(--dark); }
 .empty-state p { margin: 0 0 16px; color: var(--muted); }
