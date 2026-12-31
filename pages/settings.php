@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/listing_delete.php';
 
 $user = currentUser();
 if (!$user) { header('Location: login.php'); exit; }
@@ -12,6 +13,10 @@ if ($user['role'] !== 'artisan') {
 
 $error = '';
 $success = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
+}
 
 // ============ RUAJTJA E PROFILIT ============
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_profile') {
@@ -66,13 +71,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_account') {
     $confirm_delete = $_POST['confirm_delete'] ?? '';
     if ($confirm_delete !== 'FSHI') {
-        $error = 'Shkruaj "FSHI" për të konfirmuar fshirjen e llogarisë.';
+        $error = "Shkruaj \"FSHI\" p\u{00eb}r t\u{00eb} konfirmuar fshirjen e llogaris\u{00eb}.";
     } else {
-        $pdo->prepare("DELETE FROM artisan_profiles WHERE user_id = ?")->execute([$user['id']]);
-        $pdo->prepare("DELETE FROM users WHERE id = ?")->execute([$user['id']]);
-        session_destroy();
-        header('Location: welcome.php');
-        exit;
+        try {
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare('SELECT id FROM artisan_profiles WHERE user_id = ?');
+            $stmt->execute([$user['id']]);
+            $listingIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $deletedFiles = [];
+            foreach ($listingIds as $listingId) {
+                $files = deleteArtisanListing($pdo, (int)$listingId, (int)$user['id']);
+                if ($files !== null) $deletedFiles = array_merge($deletedFiles, $files);
+            }
+            $pdo->prepare('DELETE FROM reviews WHERE user_id = ?')->execute([$user['id']]);
+            $pdo->prepare('DELETE FROM artisan_requests WHERE user_id = ?')->execute([$user['id']]);
+            $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$user['id']]);
+            $pdo->commit();
+            deleteListingFiles($deletedFiles);
+            session_destroy();
+            header('Location: welcome.php');
+            exit;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('Account deletion failed for user ID ' . (int)$user['id']);
+            $error = "Llogaria nuk u fshi. Provo p\u{00eb}r s\u{00eb}ri ose kontakto administratorin.";
+        }
     }
 }
 
@@ -176,6 +199,7 @@ $initials = mb_strtoupper(mb_substr($freshUser['first_name'], 0, 1) . mb_substr(
                 </div>
 
                 <form method="post">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                     <input type="hidden" name="action" value="save_profile">
 
                     <div class="form-section">
@@ -256,6 +280,7 @@ $initials = mb_strtoupper(mb_substr($freshUser['first_name'], 0, 1) . mb_substr(
                 </div>
 
                 <form method="post" onsubmit="return confirm('A je i sigurt që dëshiron të fshish llogarinë? Ky veprim nuk mund të kthehet!');">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                     <input type="hidden" name="action" value="delete_account">
 
                     <p class="danger-text">

@@ -1,5 +1,5 @@
 /* ============================================================
-   ThirrMjeshtrin — Publish Form JS (v3 - 15MB + compress)
+   ThirrMjeshtrin — Publish Form JS (large photos + automatic resize)
    Drag & drop, preview, foto deri në 10, sinkronizim me DataTransfer
    ============================================================ */
 
@@ -7,8 +7,9 @@
     'use strict';
 
     const MAX_PHOTOS = 10;
-    const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    const MAX_SIZE = 15 * 1024 * 1024; // 15MB
+    const MAX_SIZE = 40 * 1024 * 1024; // PHP request limit is 50MB
+    const MAX_DIMENSION = 2560;
+    const COMPRESS_AT = 5 * 1024 * 1024;
 
     const dropzone = document.getElementById('photoDropzone');
     const fileInput = document.getElementById('photoInput');
@@ -58,24 +59,58 @@
             }
         }
 
-        function handleFiles(files) {
+        async function handleFiles(files) {
             const remaining = MAX_PHOTOS - selectedFiles.length;
             const toAdd = files.slice(0, remaining);
 
-            toAdd.forEach(file => {
-                if (!ALLOWED_TYPES.includes(file.type)) {
-                    alert('Skedari "' + file.name + '" nuk është i lejuar. Prano JPG, PNG, WEBP.');
-                    return;
+            for (const file of toAdd) {
+                if (!file.type.startsWith('image/')) {
+                    alert('Skedari "' + file.name + '" nuk njihet si fotografi.');
+                    continue;
                 }
                 if (file.size > MAX_SIZE) {
-                    alert('Skedari "' + file.name + '" është më i madh se 15MB.');
-                    return;
+                    alert('Skedari "' + file.name + '" është mbi 40MB. Zgjidh një kopje më të vogël.');
+                    continue;
                 }
-                selectedFiles.push(file);
-            });
+                try {
+                    selectedFiles.push(await preparePhoto(file));
+                } catch (error) {
+                    // Keep browser-supported images even when canvas conversion is unavailable.
+                    if (file.size <= MAX_SIZE && ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp'].includes(file.type)) {
+                        selectedFiles.push(file);
+                    } else {
+                        alert('Nuk munda ta lexoj fotografinë "' + file.name + '". Ruaje si JPG, PNG ose WEBP dhe provo përsëri.');
+                    }
+                }
+            }
 
             syncInputFiles();
             renderPhotos();
+        }
+
+        async function preparePhoto(file) {
+            if (!window.createImageBitmap || file.type === 'image/gif') return file;
+            const bitmap = await createImageBitmap(file);
+            const largestSide = Math.max(bitmap.width, bitmap.height);
+            if (file.size <= COMPRESS_AT && largestSide <= MAX_DIMENSION) {
+                bitmap.close();
+                return file;
+            }
+
+            const scale = Math.min(1, MAX_DIMENSION / largestSide);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = canvas.getContext('2d', { alpha: false });
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close();
+
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+            if (!blob) return file;
+            const baseName = file.name.replace(/\.[^.]+$/, '') || 'foto';
+            return new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
         }
 
         function renderPhotos() {

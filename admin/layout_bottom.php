@@ -1,3 +1,4 @@
+    <?php require __DIR__ . '/layout_footer.php'; ?>
   </main>
 </div>
 
@@ -95,5 +96,7 @@ window.showAdminToast = function (message) {
   if (filter) filter.addEventListener('change', apply);
 })();
 </script>
+<script src="../assets/js/theme.js?v=3"></script>
+<script src="nav.js?v=1"></script>
 </body>
 </html>

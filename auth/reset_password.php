@@ -23,7 +23,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$user) {
             $error = 'Lidhja është e pavlefshme ose ka skaduar. Kërko një të re.';
         } else {
-            $pdo->prepare("UPDATE users SET password_hash = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?")
+            // A valid reset link proves access to this mailbox. Use it to finish
+            // email verification too, otherwise login remains blocked after reset.
+            $pdo->prepare("UPDATE users
+                           SET password_hash = ?,
+                               reset_token = NULL,
+                               reset_token_expires = NULL,
+                               email_verified_at = COALESCE(email_verified_at, NOW()),
+                               verify_token = NULL,
+                               verify_token_expires = NULL
+                           WHERE id = ?")
                 ->execute([password_hash($pass, PASSWORD_BCRYPT), $user['id']]);
             $done = true;
         }
@@ -175,7 +184,7 @@ if (!$done && $token !== '') {
                         <div class="reset-icon success">✓</div>
                         <span class="hero-eyebrow">✅ Sukses</span>
                         <h1>Fjalëkalimi u ndryshua!</h1>
-                        <p class="sub">Tani mund të kyçesh me fjalëkalimin e ri.</p>
+                        <p class="sub">Emaili u konfirmua dhe fjalekalimi u ndryshua. Tani mund te hysh ne llogari.</p>
                     </div>
                     <div class="form-actions">
                         <a href="login.php" class="btn btn-primary btn-lg">🔓 Kyçu tani</a>

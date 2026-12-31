@@ -33,6 +33,8 @@
             toggle.setAttribute('title', label);
             toggle.setAttribute('aria-label', label);
             toggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            var text = toggle.querySelector('.theme-label');
+            if (text) text.textContent = isDark ? 'Day mode' : 'Night mode';
         });
     }
 

@@ -1,9 +1,11 @@
 <?php
 require __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/listing_delete.php';
 $admin = requireAdmin();
 
 // ============ TRAJTO POST: Fsheh / Publiko / Fshi ============
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
     $lid    = (int)($_POST['listing_id'] ?? 0);
     $action = $_POST['action'] ?? '';
 
@@ -16,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare("UPDATE artisan_profiles SET is_available = 1 WHERE id = ?")->execute([$lid]);
                 $_SESSION['admin_success'] = '👁️ Shpallja u publikua.';
             } elseif ($action === 'delete') {
-                $pdo->prepare("DELETE FROM artisan_profiles WHERE id = ?")->execute([$lid]);
+                deleteArtisanListing($pdo, $lid);
                 $_SESSION['admin_success'] = '🗑️ Shpallja u fshi.';
             }
         } catch (Throwable $e) {
@@ -237,6 +239,7 @@ require __DIR__ . '/layout_top.php';
               </td>
               <td data-label="Veprime" class="admin-actions-cell text-right">
                 <form method="post" class="inline-form">
+<input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                   <input type="hidden" name="listing_id" value="<?= (int)$l['id'] ?>">
                   <input type="hidden" name="redirect_filter" value="<?= e($filter) ?>">
 
@@ -279,7 +282,8 @@ document.querySelectorAll('.btn-delete-listing').forEach(function (btn) {
     form.innerHTML =
       '<input type="hidden" name="listing_id" value="' + id + '">' +
       '<input type="hidden" name="action" value="delete">' +
-      '<input type="hidden" name="redirect_filter" value="' + filter + '">';
+      '<input type="hidden" name="redirect_filter" value="' + filter + '">' +
+      '<input type="hidden" name="csrf_token" value="' + document.querySelector('meta[name="csrf-token"]').content + '">';
     document.body.appendChild(form);
 
     // Modal-i universal e pranon href, prandaj përdorim callback

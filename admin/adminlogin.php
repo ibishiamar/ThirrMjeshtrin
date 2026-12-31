@@ -10,6 +10,7 @@ if (currentAdmin()) {
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
     $email = trim($_POST['email'] ?? '');
     $pass  = $_POST['password'] ?? '';
 
@@ -46,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<?= e(csrfToken()) ?>">
 <title>Hyrje Admin — ThirrMjeshtrin</title>
 <script>
 (function () { var t = localStorage.getItem('theme') || 'light'; if (t === 'dark') document.documentElement.classList.add('dark'); })();
@@ -60,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="admin-login-wrap">
   <form method="post" class="admin-login-card" novalidate>
+    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
     <div class="admin-login-logo">
       <span>⚙️</span>
       <h1>Admin Panel</h1>

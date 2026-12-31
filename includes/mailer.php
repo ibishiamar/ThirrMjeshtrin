@@ -5,6 +5,7 @@ use PHPMailer\PHPMailer\Exception;
 require __DIR__ . '/../PHPMailer-7.5.3/src/Exception.php';
 require __DIR__ . '/../PHPMailer-7.5.3/src/PHPMailer.php';
 require __DIR__ . '/../PHPMailer-7.5.3/src/SMTP.php';
+require_once __DIR__ . '/email_template.php';
 
 function dergoEmail($marrsi, $subjekti, $permbajtja, $emriMarrsit = '') {
     $mail = new PHPMailer(true);

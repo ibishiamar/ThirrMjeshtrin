@@ -23,82 +23,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $link = appUrl('reset_password.php?token=' . urlencode($token));
 
-            $emailBody = '
-<!doctype html>
-<html lang="sq">
-<head><meta charset="utf-8"></head>
-<body style="margin:0; padding:0; background:#f6f4ef; font-family: Arial, Helvetica, sans-serif;">
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f4ef; padding:30px 0;">
-        <tr>
-            <td align="center">
-                <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.08);">
-                    
-                    <!-- HEADER -->
-                    <tr>
-                        <td style="background: linear-gradient(135deg, #E0AE3B, #C99A2A); padding:28px 30px; text-align:center;">
-                            <div style="font-size:24px; font-weight:800; color:#1A1612; letter-spacing:0.5px;">
-                                🔧 Thirr<span style="color:#5b3e00;">Mjeshtrin</span>
-                            </div>
-                            <div style="font-size:13px; color:#3b2a00; margin-top:6px;">
-                                Një thirrje, një mjeshtër!
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- BODY -->
-                    <tr>
-                        <td style="padding:36px 34px 20px;">
-                            <h1 style="margin:0 0 14px; font-size:24px; color:#1f2937; font-weight:800;">
-                                Rivendosja e fjalëkalimit
-                            </h1>
-                            <p style="margin:0 0 16px; font-size:15.5px; line-height:1.65; color:#4b5563;">
-                                Përshëndetje <strong>' . htmlspecialchars($user['first_name']) . '</strong>,
-                            </p>
-                            <p style="margin:0 0 16px; font-size:15.5px; line-height:1.65; color:#4b5563;">
-                                Kemi marrë një kërkesë për të rivendosur fjalëkalimin e llogarisë tënde në <strong>ThirrMjeshtrin</strong>. Kliko butonin më poshtë për të vendosur një fjalëkalim të ri.
-                            </p>
-
-                            <div style="text-align:center; margin:28px 0 26px;">
-                                <a href="' . htmlspecialchars($link) . '" 
-                                   style="display:inline-block; background:linear-gradient(135deg,#E0AE3B,#C99A2A); color:#1A1612; text-decoration:none; font-weight:800; font-size:15px; padding:15px 34px; border-radius:12px; box-shadow:0 6px 18px rgba(224,174,59,0.35);">
-                                    🔓 Vendos fjalëkalim të ri
-                                </a>
-                            </div>
-
-                            <p style="margin:0 0 14px; font-size:13.5px; line-height:1.6; color:#6b7280;">
-                                Nëse butoni nuk hapet, kopjo dhe hap këtë lidhje në shfletuesin tënd:
-                            </p>
-                            <div style="background:#f8f7f4; border:1px dashed #d8cfba; border-radius:10px; padding:12px 14px; word-break:break-all; font-size:12.5px; color:#7c6b46;">
-                                ' . htmlspecialchars($link) . '
-                            </div>
-
-                            <div style="margin-top:24px; padding:14px 16px; background:#fff8e7; border-left:4px solid #E0AE3B; border-radius:8px;">
-                                <p style="margin:0; font-size:13.5px; line-height:1.6; color:#7a5d16;">
-                                    ⏱️ Lidhja skadon pas <strong>1 ore</strong>. Nëse nuk e kërkove ti, thjesht injoroje këtë email — fjalëkalimi yt mbetet i sigurt.
-                                </p>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- FOOTER -->
-                    <tr>
-                        <td style="padding:22px 34px 28px; border-top:1px solid #eee7d7; text-align:center;">
-                            <p style="margin:0 0 6px; font-size:13px; color:#9ca3af;">
-                                © ' . date('Y') . ' ThirrMjeshtrin — Një thirrje, një mjeshtër!
-                            </p>
-                            <p style="margin:0; font-size:12px; color:#b0a99a;">
-                                Ky email u dërgua automatikisht. Ju lutemi mos u përgjigjni.
-                            </p>
-                        </td>
-                    </tr>
-
-                </table>
-            </td>
-        </tr>
-    </table>
-</body>
-</html>
-';
+            $emailBody = emailTemplate(
+                'K?rkove t? rivendos?sh fjal?kalimin e llogaris?.',
+                'Rivendosja e fjal?kalimit',
+                $user['first_name'],
+                'Kemi marr? nj? k?rkes? p?r t? rivendosur fjal?kalimin e llogaris? t?nde. P?rdor butonin m? posht? p?r t? vendosur nj? fjal?kalim t? ri.',
+                'Vendos fjal?kalim t? ri',
+                $link,
+                'Lidhja skadon pas 1 ore. N?se nuk e k?rkove ti, injoroje k?t? email; fjal?kalimi yt mbetet i sigurt.'
+            );;
 
             dergoEmail(
                 $email,

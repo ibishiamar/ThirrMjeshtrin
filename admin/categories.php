@@ -7,6 +7,10 @@ $admin = requireAdmin();
 $error = '';
 $success = '';
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
+}
+
 // ---------------------------------------------------------
 // TRAJTO POST: Shto kategori të re
 // ---------------------------------------------------------
@@ -50,10 +54,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add')
 }
 
 // ---------------------------------------------------------
-// TRAJTO GET: Fshi kategori (?delete=ID)
+// TRAJTO POST: Fshi kategori
 // ---------------------------------------------------------
-if (isset($_GET['delete'])) {
-    $delId = (int)$_GET['delete'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    $delId = (int)($_POST['id'] ?? 0);
     if ($delId > 0) {
         try {
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM artisan_profiles WHERE category_id = ?");
@@ -99,6 +103,22 @@ $categories = $pdo->query("
     ORDER BY c.sort_order ASC, c.id ASC
 ")->fetchAll();
 
+$categoryIconFallbacks = [
+    'zap' => '⚡', 'droplet' => '💧', 'droplets' => '💧', 'wrench' => '🔧',
+    'brick-wall' => '🧱', 'paint-roller' => '🎨', 'hammer' => '🔨', 'flame' => '🔥',
+    'wind' => '🌬️', 'car' => '🚗', 'car-front' => '🚙', 'sparkles' => '✨',
+    'leaf' => '🌿', 'package' => '📦', 'plug' => '🔌', 'building-2' => '🏗️',
+    'briefcase' => '💼', 'coffee' => '☕', 'utensils' => '🍽️', 'bed' => '🛏️',
+    'scissors' => '✂️', 'pill' => '💊', 'paw-print' => '🐾', 'scale' => '⚖️',
+    'calculator' => '🧮', 'plane' => '✈️', 'truck' => '🚚', 'camera' => '📷',
+    'dumbbell' => '🏋️', 'graduation-cap' => '🎓', 'baby' => '👶', 'sofa' => '🛋️',
+    'construction' => '🏗️', 'waves' => '🌊', 'music-2' => '🎵', 'calendar' => '📅',
+    'shield' => '🛡️', 'users' => '👥', 'languages' => '🌐', 'stamp' => '📜',
+    'megaphone' => '📢', 'share-2' => '📱', 'pen-tool' => '✍️', 'palette' => '🖌️',
+    'code' => '💻', 'smartphone' => '📱', 'search' => '🔍', 'printer' => '🖨️',
+    'signpost' => '🪧', 'bike' => '🚲', 'recycle' => '♻️', 'thermometer-sun' => '🔥',
+];
+
 // Statistika
 $totalCats   = count($categories);
 $activeCats  = count(array_filter($categories, fn($c) => (int)$c['is_active'] === 1));
@@ -107,12 +127,14 @@ $inactiveCats = $totalCats - $activeCats;
 
 $success = $_SESSION['cat_success'] ?? '';
 unset($_SESSION['cat_success']);
+$pageTitle = 'Kategoritë';
 ?>
 <!doctype html>
 <html lang="sq">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<?= e(csrfToken()) ?>">
 <title>Kategoritë — Admin · ThirrMjeshtrin</title>
 <script>
 (function () {
@@ -124,7 +146,7 @@ unset($_SESSION['cat_success']);
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="assets/css/admin.css?v=10">
+<link rel="stylesheet" href="assets/css/admin.css?v=19">
 </head>
 <body class="admin-body">
 
@@ -132,15 +154,23 @@ unset($_SESSION['cat_success']);
 
   <!-- SIDEBAR -->
   <aside class="admin-sidebar">
-   <div class="admin-brand">
-  <img src="../assets/logo/logobioweb.png" alt="ThirrMjeshtrin" class="admin-brand-logo">
-</div>
-    <nav class="admin-nav">
+   <div class="admin-sidebar-head">
+     <div class="admin-brand">
+       <img src="../assets/logo/logobioweb.png" alt="ThirrMjeshtrin" class="admin-brand-logo">
+     </div>
+     <button type="button" class="admin-nav-toggle" aria-label="Hap navigimin" aria-expanded="false" aria-controls="adminNav">
+       <span></span><span></span><span></span>
+     </button>
+   </div>
+    <nav class="admin-nav" id="adminNav">
       <a href="admin.php">📊 Dashboard</a>
       <a href="users.php">👥 Përdoruesit</a>
       <a href="listings.php">🔧 Mjeshtrit</a>
       <a href="categories.php" class="active">📂 Kategoritë</a>
       <a href="logoutadmin.php">🚪 Dil</a>
+      <button type="button" id="themeToggle" class="admin-nav-theme theme-toggle" aria-label="Kalo ne night mode" title="Kalo ne night mode" aria-pressed="false">
+        <span class="theme-icon" aria-hidden="true">🌙</span><span class="theme-label">Night mode</span>
+      </button>
     </nav>
 
     <div class="admin-sidebar-footer">
@@ -220,6 +250,7 @@ unset($_SESSION['cat_success']);
         <button type="button" class="admin-btn admin-btn-sm admin-btn-ghost" id="closeAddForm">✕ Mbyll</button>
       </div>
       <form method="post" class="admin-form-grid" novalidate>
+<input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
         <input type="hidden" name="action" value="add">
 
         <div class="admin-field">
@@ -313,7 +344,8 @@ unset($_SESSION['cat_success']);
                 <td><span class="admin-id-chip">#<?= (int)$cat['id'] ?></span></td>
                 <td>
                   <div class="admin-cat-cell">
-                    <span class="admin-cat-emoji"><?= e($cat['emoji'] ?: '🛠️') ?></span>
+                    <?php $categoryEmoji = trim((string)($cat['emoji'] ?? '')) ?: ($categoryIconFallbacks[$cat['icon'] ?? ''] ?? '🛠️'); ?>
+                    <span class="admin-cat-emoji" role="img" aria-label="<?= e($cat['name_sq']) ?>" title="<?= e($cat['name_sq']) ?>"><?= e($categoryEmoji) ?></span>
                     <div>
                       <strong class="admin-cat-name"><?= e($cat['name_sq']) ?></strong>
                       <small class="admin-cat-icon"><?= e($cat['icon'] ?: '—') ?></small>
@@ -338,6 +370,7 @@ unset($_SESSION['cat_success']);
                 </td>
                 <td class="admin-actions-cell text-right">
                   <form method="post" style="display:inline">
+<input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                     <input type="hidden" name="action" value="toggle">
                     <input type="hidden" name="id" value="<?= (int)$cat['id'] ?>">
                     <button type="submit" class="admin-icon-btn <?= (int)$cat['is_active'] === 1 ? 'admin-icon-warn' : 'admin-icon-success' ?>"
@@ -367,6 +400,7 @@ unset($_SESSION['cat_success']);
         </div>
       </div>
     </section>
+    <?php require __DIR__ . '/layout_footer.php'; ?>
   </main>
 </div>
 
@@ -465,7 +499,21 @@ unset($_SESSION['cat_success']);
       }
 
       modalText.textContent = 'A jeni i sigurt që dëshironi ta fshini kategorinë "«' + name + '»"? Ky veprim nuk mund të kthehet.';
-      confirmBtn.href = '?delete=' + encodeURIComponent(id);
+      confirmBtn.href = '#';
+      confirmBtn.onclick = function (e) {
+        e.preventDefault();
+        var form = document.createElement('form');
+        form.method = 'post';
+        [['action', 'delete'], ['id', id], ['csrf_token', document.querySelector('meta[name="csrf-token"]').content]].forEach(function (pair) {
+          var input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = pair[0];
+          input.value = pair[1];
+          form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
+      };
       modal.classList.add('open');
       modal.setAttribute('aria-hidden', 'false');
     });
@@ -508,6 +556,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 <?php endif; ?>
 </script>
-
+<script src="../assets/js/theme.js?v=3"></script>
+<script src="nav.js?v=1"></script>
 </body>
 </html>

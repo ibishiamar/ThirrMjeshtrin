@@ -76,10 +76,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 dergoEmail(
                     $email,
                     'Verifiko llogarinë tënde — ThirrMjeshtrin',
-                    "<h2>Mirë se vjen, {$first}!</h2>
-                     <p>Kliko lidhjen më poshtë për të verifikuar llogarinë tënde:</p>
-                     <p><a href='{$verifyLink}'>{$verifyLink}</a></p>
-                     <p>Lidhja skadon pas 24 orësh.</p>",
+                    emailTemplate(
+                        'Konfirmo adresën e emailit për të përfunduar regjistrimin.',
+                        'Verifiko llogarinë tënde',
+                        $emriPlote,
+                        'Mirë se erdhe në ThirrMjeshtrin. Konfirmo adresën e emailit për të aktivizuar llogarinë dhe për të vazhduar.',
+                        'Verifiko emailin',
+                        $verifyLink,
+                        'Lidhja e verifikimit skadon pas 24 orësh.'
+                    ),
                     $emriPlote
                 );
 

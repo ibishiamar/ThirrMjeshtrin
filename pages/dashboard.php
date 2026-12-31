@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/listing_delete.php';
 
 $user = currentUser();
 if (!$user) { header('Location: login.php'); exit; }
@@ -73,8 +74,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
         if (!is_dir('uploads')) mkdir('uploads', 0775, true);
 
         if (!empty($_FILES['logo']['tmp_name']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
-            $ext = strtolower(pathinfo($_FILES['logo']['name'], PATHINFO_EXTENSION));
-            if (in_array($ext, ['jpg','jpeg','png','webp']) && $_FILES['logo']['size'] < 5*1024*1024) {
+            $imageInfo = @getimagesize($_FILES['logo']['tmp_name']);
+            $mime = $imageInfo['mime'] ?? '';
+            $imageExtensions = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                'image/gif' => 'gif',
+                'image/avif' => 'avif',
+                'image/bmp' => 'bmp',
+            ];
+            if (isset($imageExtensions[$mime]) && $_FILES['logo']['size'] <= 20 * 1024 * 1024) {
+                $ext = $imageExtensions[$mime];
                 $logoName = 'logo_' . $user['id'] . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
                 move_uploaded_file($_FILES['logo']['tmp_name'], 'uploads/' . $logoName);
             }
@@ -106,7 +117,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
 
         // RUAJTJA E FOTOVE NGA photos[]
         if (!empty($_FILES['photos']['tmp_name']) && is_array($_FILES['photos']['tmp_name'])) {
-            $allowedExt = ['jpg','jpeg','png','webp'];
+            $imageExtensions = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                'image/gif' => 'gif',
+                'image/avif' => 'avif',
+                'image/bmp' => 'bmp',
+            ];
             $maxPhotos = 10;
 
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM listing_images WHERE listing_id = ?");
@@ -119,10 +137,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
             foreach ($_FILES['photos']['tmp_name'] as $key => $tmpName) {
                 if (($existingPhotos + $uploadedCount) >= $maxPhotos) break;
                 if ($_FILES['photos']['error'][$key] !== UPLOAD_ERR_OK) continue;
-                if ($_FILES['photos']['size'][$key] > 5 * 1024 * 1024) continue;
-
-                $ext = strtolower(pathinfo($_FILES['photos']['name'][$key], PATHINFO_EXTENSION));
-                if (!in_array($ext, $allowedExt)) continue;
+                // Validate the actual image content, not the user-supplied filename.
+                // Large phone photos are accepted up to the server's 50MB request limit.
+                if ($_FILES['photos']['size'][$key] > 40 * 1024 * 1024) continue;
+                $imageInfo = @getimagesize($tmpName);
+                $mime = $imageInfo['mime'] ?? '';
+                if (!isset($imageExtensions[$mime])) continue;
+                $ext = $imageExtensions[$mime];
 
                 $photoName = 'work_' . $user['id'] . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
                 if (move_uploaded_file($tmpName, 'uploads/' . $photoName)) {
@@ -154,27 +175,35 @@ if (isset($_GET['delete_image'])) {
     $listingId = (int)($_GET['listing'] ?? 0);
 
     if ($type === 'logo') {
-        $stmt = $pdo->prepare("SELECT logo FROM artisan_profiles WHERE id = ? AND user_id = ?");
+        $stmt = $pdo->prepare("SELECT logo, photo FROM artisan_profiles WHERE id = ? AND user_id = ?");
         $stmt->execute([$listingId, $user['id']]);
         $row = $stmt->fetch();
         if ($row && !empty($row['logo'])) {
-            @unlink('uploads/' . $row['logo']);
             $pdo->prepare("UPDATE artisan_profiles SET logo = NULL WHERE id = ?")->execute([$listingId]);
+            if ($row['logo'] !== ($row['photo'] ?? null)) {
+                @unlink(__DIR__ . '/../uploads/' . basename($row['logo']));
+            }
         }
     } elseif ($type === 'photo') {
-        $stmt = $pdo->prepare("SELECT photo FROM artisan_profiles WHERE id = ? AND user_id = ?");
+        $stmt = $pdo->prepare("SELECT photo, logo FROM artisan_profiles WHERE id = ? AND user_id = ?");
         $stmt->execute([$listingId, $user['id']]);
         $row = $stmt->fetch();
         if ($row && !empty($row['photo'])) {
-            @unlink('uploads/' . $row['photo']);
-            $pdo->prepare("UPDATE artisan_profiles SET photo = NULL WHERE id = ?")->execute([$listingId]);
-        }
-        $stmt = $pdo->prepare("SELECT id, image_path FROM listing_images WHERE listing_id = ? ORDER BY sort_order ASC, id ASC LIMIT 1");
-        $stmt->execute([$listingId]);
-        $next = $stmt->fetch();
-        if ($next) {
-            $pdo->prepare("UPDATE listing_images SET is_primary = 1 WHERE id = ?")->execute([$next['id']]);
-            $pdo->prepare("UPDATE artisan_profiles SET photo = ? WHERE id = ?")->execute([$next['image_path'], $listingId]);
+            $pdo->prepare("DELETE FROM listing_images WHERE listing_id = ? AND image_path = ?")
+                ->execute([$listingId, $row['photo']]);
+            $pdo->prepare("UPDATE listing_images SET is_primary = 0 WHERE listing_id = ?")->execute([$listingId]);
+            $stmt = $pdo->prepare("SELECT id, image_path FROM listing_images WHERE listing_id = ? ORDER BY sort_order ASC, id ASC LIMIT 1");
+            $stmt->execute([$listingId]);
+            $next = $stmt->fetch();
+            if ($next) {
+                $pdo->prepare("UPDATE listing_images SET is_primary = 1 WHERE id = ?")->execute([$next['id']]);
+                $pdo->prepare("UPDATE artisan_profiles SET photo = ? WHERE id = ?")->execute([$next['image_path'], $listingId]);
+            } else {
+                $pdo->prepare("UPDATE artisan_profiles SET photo = NULL WHERE id = ?")->execute([$listingId]);
+            }
+            if ($row['photo'] !== ($row['logo'] ?? null)) {
+                @unlink(__DIR__ . '/../uploads/' . basename($row['photo']));
+            }
         }
     } else {
         $stmt = $pdo->prepare(
@@ -210,8 +239,12 @@ if (isset($_GET['delete_image'])) {
 
 // ============ FSHI PUBLIKIMIN ============
 if (isset($_GET['delete'])) {
-    $pdo->prepare("DELETE FROM artisan_profiles WHERE id = ? AND user_id = ?")->execute([(int)$_GET['delete'], $user['id']]);
-    $_SESSION['delete_success'] = true;
+    $deletedFiles = deleteArtisanListing($pdo, (int)$_GET['delete'], (int)$user['id']);
+    if ($deletedFiles === null) {
+        $_SESSION['error'] = 'Publikimi nuk u gjet.';
+    } else {
+        $_SESSION['delete_success'] = true;
+    }
     header('Location: dashboard.php');
     exit;
 }
@@ -348,7 +381,7 @@ foreach ($categories as $c) {
   <link rel="stylesheet" href="assets/css/reviews.css">
   <link rel="stylesheet" href="assets/css/analytics.css">
   <link rel="stylesheet" href="assets/css/chatbot.css">
-  <link rel="stylesheet" href="assets/css/publish.css?v=10">
+  <link rel="stylesheet" href="assets/css/publish.css?v=11">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -459,6 +492,20 @@ foreach ($categories as $c) {
   <?php else: ?>
   <!-- ================= FORMA (FULL WIDTH / 2 KOLONA) ================= -->
   <section class="form-card publish-wizard reveal">
+    <div class="publish-intro">
+      <div class="publish-intro-copy">
+        <span class="publish-kicker">SHFAQ PUNËN TËNDE</span>
+        <h2><?= $edit ? 'Përditëso publikimin' : 'Krijo publikimin tënd' ?></h2>
+        <p>Plotëso detajet, shto fotografi dhe ndihmo klientët të të gjejnë më lehtë.</p>
+      </div>
+      <div class="publish-intro-mark" aria-hidden="true">✦</div>
+    </div>
+    <nav class="publish-steps" aria-label="Hapat e publikimit">
+      <span class="publish-step is-current"><b>01</b><span>Profili</span></span>
+      <span class="publish-step"><b>02</b><span>Fotografitë</span></span>
+      <span class="publish-step"><b>03</b><span>Lokacioni & kontakti</span></span>
+      <span class="publish-step"><b>04</b><span>Përshkrimi</span></span>
+    </nav>
     <div class="wizard-layout">
 
       <div class="wizard-main">
@@ -472,7 +519,7 @@ foreach ($categories as $c) {
               <div class="form-field"><label>Emri i firmës (opsional)</label><input type="text" name="company_name" value="<?= e($edit['company_name'] ?? '') ?>"></div>
               <div class="form-field"><label>Titulli i shërbimit *</label><input type="text" name="title" required value="<?= e($edit['title'] ?? '') ?>"></div>
               <div class="form-field form-field-full">
-                <label>Logo e firmës (opsionale, max 5MB)</label>
+                <label>Logo e firmës (opsionale, deri në 20MB)</label>
                 <div class="file-input-wrapper">
                   <input type="file" name="logo" id="logo-input" accept="image/*" class="file-input" onchange="updateFileName(this)">
                   <label for="logo-input" class="file-input-label"><span class="file-input-icon">📁</span><span class="file-input-text">Zgjidh skedarin</span></label>
@@ -495,9 +542,9 @@ foreach ($categories as $c) {
             <div class="photo-dropzone" id="photoDropzone">
               <span class="photo-dropzone-icon">📷</span>
               <h3>Ngarko fotografi</h3>
-              <p>Tërhiq fotot këtu ose kliko (max 10 foto, max 5MB secila)</p>
+              <p>Tërhiq fotot këtu ose kliko (deri në 10 foto; fotografitë e mëdha zvogëlohen automatikisht)</p>
               <label for="photoInput" class="photo-dropzone-btn">📁 Zgjidh fotografi</label>
-              <input type="file" id="photoInput" name="photos[]" accept="image/jpeg,image/jpg,image/png,image/webp" multiple>
+              <input type="file" id="photoInput" name="photos[]" accept="image/*" multiple>
               <input type="hidden" id="photoInputHidden" name="photo_count" value="0">
             </div>
             <div class="photo-grid" id="photoGrid"></div>
@@ -922,6 +969,6 @@ if (publishForm) {
 </script>
 <script src="assets/js/theme.js"></script>
 <script src="assets/js/chatbot.js"></script>
-<script src="assets/js/publish.js"></script>
+<script src="assets/js/publish.js?v=20261231"></script>
 </body>
 </html>

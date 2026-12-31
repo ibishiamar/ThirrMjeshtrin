@@ -14,6 +14,7 @@ $error = '';
 $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
     $first = trim($_POST['first_name'] ?? '');
     $last  = trim($_POST['last_name'] ?? '');
     $email = trim($_POST['email'] ?? '');
@@ -64,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<?= e(csrfToken()) ?>">
 <title>Regjistro Admin — ThirrMjeshtrin</title>
 <script>
 (function () { var t = localStorage.getItem('theme') || 'light'; if (t === 'dark') document.documentElement.classList.add('dark'); })();
@@ -78,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="admin-login-wrap">
   <form method="post" class="admin-login-card" novalidate>
+    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
     <div class="admin-login-logo">
       <span>🛡️</span>
       <h1><?= $isFirstAdmin ? 'Krijo Adminin e Parë' : 'Regjistro Admin të Ri' ?></h1>

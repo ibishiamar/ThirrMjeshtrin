@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/mailer.php';
 $user = currentUser();
 
 if (!$user) { header('Location: login.php'); exit; }
@@ -12,6 +13,7 @@ $categories = $pdo->query("SELECT * FROM categories ORDER BY sort_order, id")->f
 $cities     = $pdo->query("SELECT * FROM cities ORDER BY id")->fetchAll();
 
 $success = false;
+$emailSent = false;
 $error = '';
 
 $pending = $pdo->prepare("SELECT COUNT(*) FROM artisan_requests WHERE user_id = ? AND status = 'pending'");
@@ -37,6 +39,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$hasPending) {
             $user['id'], $company_name, $company_id, $phone,
             $city_id ?: null, $category_id ?: null, $message
         ]);
+        $safeName = e($user['first_name'] ?? '');
+        $safeCompany = e($company_name);
+        $safePhone = e($phone);
+        $safeCompanyId = e($company_id);
+        $safeMessage = nl2br(e($message));
+        $emailBody = '<!doctype html><html lang="sq"><head><meta charset="utf-8"></head>' .
+            '<body style="margin:0;padding:28px;background:#f6f4ef;font-family:Arial,sans-serif;color:#211d15">' .
+            '<div style="max-width:600px;margin:auto;background:#fff;border:1px solid #eee2c5;border-radius:18px;overflow:hidden">' .
+            '<div style="padding:24px;background:linear-gradient(135deg,#e0ae3b,#c99a2a);font-size:22px;font-weight:800">ThirrMjeshtrin</div>' .
+            '<div style="padding:28px 30px"><h1 style="font-size:22px;margin:0 0 14px">Kerkesa u pranua</h1>' .
+            '<p>Pershendetje ' . $safeName . ',</p>' .
+            '<p>E morem kerkesen per firmen <strong>' . $safeCompany . '</strong>. Ekipi yne do ta shqyrtoje dhe do te te njoftoje per vendimin.</p>' .
+            '<div style="padding:16px;background:#faf7ef;border-radius:12px;line-height:1.7">' .
+            '<strong>Telefoni:</strong> ' . $safePhone . '<br>' .
+            ($safeCompanyId !== '' ? '<strong>Numri i biznesit:</strong> ' . $safeCompanyId . '<br>' : '') .
+            ($safeMessage !== '' ? '<strong>Pershkrimi:</strong><br>' . $safeMessage : '') .
+            '</div><p style="color:#756b58;font-size:13px;margin-top:22px">Ky email konfirmon kerkesen tende ne ThirrMjeshtrin.</p></div></div></body></html>';
+        $emailSent = dergoEmail(
+            $user['email'],
+            'Kerkesa e firmes u pranua - ThirrMjeshtrin',
+            $emailBody,
+            $user['first_name'] ?? ''
+        );
+        dergoEmail(
+            'neexcodee@gmail.com',
+            'Kerkese e re per verifikim firme - ThirrMjeshtrin',
+            '<h2>Kerkese e re per firme</h2>' .
+            '<p><strong>Perdoruesi:</strong> ' . e(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) . '</p>' .
+            '<p><strong>Email:</strong> ' . e($user['email']) . '</p>' .
+            '<p><strong>Firma:</strong> ' . $safeCompany . '</p>' .
+            '<p><strong>Telefoni:</strong> ' . $safePhone . '</p>' .
+            '<p><strong>Numri i biznesit:</strong> ' . $safeCompanyId . '</p>'
+        );
+
         $success = true;
         $hasPending = true;
     }
@@ -105,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$hasPending) {
         <div>
           <strong>Kërkesa u dërgua me sukses!</strong>
           <p>Admini do ta shqyrtojë firmën tënde dhe do të aktivizojë llogarinë si mjeshtër.</p>
+          <p><?= $emailSent ? 'Te derguam edhe nje konfirmim me email.' : 'Kerkesa u ruajt, por emaili i konfirmimit nuk u dergua.' ?></p>
         </div>
       </div>
     <?php elseif ($hasPending && !$success): ?>

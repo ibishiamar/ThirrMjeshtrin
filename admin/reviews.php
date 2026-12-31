@@ -4,15 +4,25 @@ $admin = requireAdmin();
 
 // ============ TRAJTO POST: Fshi vlerësim ============
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
     $rid = (int)($_POST['review_id'] ?? 0);
     $backFilter = $_POST['redirect_filter'] ?? '';
 
     if ($rid) {
         try {
-            $pdo->prepare("DELETE FROM reviews WHERE id = ?")->execute([$rid]);
-            $_SESSION['admin_success'] = '🗑️ Vlerësimi u fshi.';
+            $stmt = $pdo->prepare("SELECT artisan_id FROM reviews WHERE id = ? LIMIT 1");
+            $stmt->execute([$rid]);
+            $artisanId = (int)$stmt->fetchColumn();
+            if ($artisanId > 0) {
+                $pdo->prepare("DELETE FROM reviews WHERE id = ?")->execute([$rid]);
+                $pdo->prepare("UPDATE artisan_profiles SET rating_avg = (SELECT COALESCE(AVG(rating), 0) FROM reviews WHERE artisan_id = ?), rating_count = (SELECT COUNT(*) FROM reviews WHERE artisan_id = ?) WHERE id = ?")
+                    ->execute([$artisanId, $artisanId, $artisanId]);
+                $_SESSION['admin_success'] = "Vler\u{00eb}simi u fshi.";
+            } else {
+                $_SESSION['admin_error'] = 'Vleresimi nuk u gjet.';
+            }
         } catch (Throwable $e) {
-            $_SESSION['admin_error'] = '❌ Gabim: ' . $e->getMessage();
+            $_SESSION['admin_error'] = "Nuk mund t\u{00eb} fshihet vler\u{00eb}simi. Provo p\u{00eb}rs\u{00eb}ri.";
         }
     }
 
@@ -202,6 +212,7 @@ require __DIR__ . '/layout_top.php';
           </div>
 
           <form method="post" class="request-actions">
+<input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
             <input type="hidden" name="review_id" value="<?= (int)$r['id'] ?>">
             <input type="hidden" name="redirect_filter" value="<?= e($filter) ?>">
             <button type="button"
@@ -232,7 +243,8 @@ document.querySelectorAll('.btn-delete-review').forEach(function (btn) {
     form.style.display = 'none';
     form.innerHTML =
       '<input type="hidden" name="review_id" value="' + id + '">' +
-      '<input type="hidden" name="redirect_filter" value="' + filter + '">';
+      '<input type="hidden" name="redirect_filter" value="' + filter + '">' +
+      '<input type="hidden" name="csrf_token" value="' + document.querySelector('meta[name="csrf-token"]').content + '">';
     document.body.appendChild(form);
 
     openAdminModal({

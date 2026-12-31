@@ -2,16 +2,37 @@
 require __DIR__ . '/../config.php';
 $admin = requireAdmin();
 
-// Fshirje user (?delete=ID)
-if (isset($_GET['delete'])) {
-    $id = (int)$_GET['delete'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
+    $id = (int)($_POST['delete_id'] ?? 0);
     if ($id > 0 && $id !== (int)$admin['id']) {
-        $pdo->prepare("DELETE FROM users WHERE id = ?")->execute([$id]);
-        $_SESSION['admin_success'] = 'Përdoruesi u fshi.';
-        header('Location: users.php');
-        exit;
+        $roleStmt = $pdo->prepare("SELECT role FROM users WHERE id = ?");
+        $roleStmt->execute([$id]);
+        $targetRole = $roleStmt->fetchColumn();
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM artisan_profiles WHERE user_id = ?");
+        $stmt->execute([$id]);
+        if ($targetRole === 'admin') {
+            $_SESSION['admin_error'] = 'Llogarite admin nuk mund te fshihen ketu.';
+        } elseif ((int)$stmt->fetchColumn() > 0) {
+            $_SESSION['admin_error'] = 'Fshini publikimet e ketij perdoruesi para fshirjes.';
+        } else {
+            try {
+                $pdo->beginTransaction();
+                $pdo->prepare("DELETE FROM reviews WHERE user_id = ?")->execute([$id]);
+                $pdo->prepare("DELETE FROM artisan_requests WHERE user_id = ?")->execute([$id]);
+                $pdo->prepare("DELETE FROM users WHERE id = ?")->execute([$id]);
+                $pdo->commit();
+                $_SESSION['admin_success'] = 'Perdoruesi u fshi.';
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $_SESSION['admin_error'] = 'Perdoruesi nuk mund te fshihet sepse ka te dhena te lidhura.';
+            }
+        }
     }
+    header('Location: users.php');
+    exit;
 }
+
 
 $users = $pdo->query("
     SELECT u.*,
@@ -26,7 +47,8 @@ $artisans = count(array_filter($users, fn($u) => $u['role'] === 'artisan'));
 $clients  = $total - $admins - $artisans;
 
 $success = $_SESSION['admin_success'] ?? '';
-unset($_SESSION['admin_success']);
+$error = $_SESSION['admin_error'] ?? '';
+unset($_SESSION['admin_success'], $_SESSION['admin_error']);
 
 $pageTitle   = 'Përdoruesit';
 $pageEyebrow = 'Menaxhim';
@@ -48,6 +70,9 @@ require __DIR__ . '/layout_top.php';
 
 <?php if ($success !== ''): ?>
   <div class="admin-alert admin-alert-success"><span>✅</span> <?= e($success) ?></div>
+<?php endif; ?>
+<?php if ($error !== ''): ?>
+  <div class="admin-alert admin-alert-error"><span>⚠️</span> <?= e($error) ?></div>
 <?php endif; ?>
 
 <section class="admin-stats-grid">
@@ -142,6 +167,7 @@ require __DIR__ . '/layout_top.php';
                         data-id="<?= (int)$u['id'] ?>"
                         data-name="<?= e($u['first_name'] . ' ' . $u['last_name']) ?>"
                         data-usage="<?= (int)$u['listings_count'] ?>"
+                        data-csrf="<?= e(csrfToken()) ?>"
                         title="Fshi">🗑️</button>
               <?php else: ?>
                 <span class="admin-badge admin-badge-info">Ti</span>
@@ -168,13 +194,21 @@ document.querySelectorAll('.btn-delete').forEach(function (btn) {
       showAdminToast('⚠️ ' + name + ' ka ' + usage + ' publikime! Fshij ato së pari.');
       return;
     }
+    var form = document.createElement('form');
+    form.method = 'post';
+    form.style.display = 'none';
+    form.innerHTML = '<input type="hidden" name="delete_id" value="' + btn.dataset.id + '">' +
+      '<input type="hidden" name="csrf_token" value="' + btn.dataset.csrf + '">';
+    document.body.appendChild(form);
     openAdminModal({
       title: 'Fshi përdoruesin?',
       text: 'A jeni i sigurt që dëshironi të fshini "' + name + '"? Ky veprim nuk mund të kthehet.',
       icon: '👤',
-      href: '?delete=' + encodeURIComponent(btn.dataset.id),
+      href: '#',
       confirmText: '🗑️ Po, fshi'
     });
+    var confirmBtn = document.getElementById('modalConfirmBtn');
+    confirmBtn.onclick = function (e) { e.preventDefault(); form.submit(); };
   });
 });
 </script>

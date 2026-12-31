@@ -4,6 +4,7 @@ $admin = requireAdmin();
 
 // ============ TRAJTO POST: Aprovo / Refuzo ============
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrfToken();
     $reqId  = (int)($_POST['id'] ?? 0);
     $action = $_POST['action'] ?? '';
     $targetStatus = $_POST['redirect_status'] ?? ($_GET['status'] ?? 'pending');
@@ -252,6 +253,7 @@ require __DIR__ . '/layout_top.php';
 
           <?php if ($r['status'] === 'pending'): ?>
             <form method="post" class="request-actions">
+<input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
               <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
               <input type="hidden" name="redirect_status" value="<?= e($filter) ?>">
               <button type="submit" name="action" value="approve" class="admin-btn admin-btn-primary">
@@ -287,7 +289,8 @@ document.querySelectorAll('.btn-reject-request').forEach(function (btn) {
     form.innerHTML =
       '<input type="hidden" name="id" value="' + id + '">' +
       '<input type="hidden" name="action" value="reject">' +
-      '<input type="hidden" name="redirect_status" value="' + filter + '">';
+      '<input type="hidden" name="redirect_status" value="' + filter + '">' +
+      '<input type="hidden" name="csrf_token" value="' + document.querySelector('meta[name="csrf-token"]').content + '">';
     document.body.appendChild(form);
 
     openAdminModal({

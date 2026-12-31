@@ -9,10 +9,10 @@ $city      = (int)($_GET['city'] ?? 0);
 $minRating = (float)($_GET['min_rating'] ?? 0);
 
 $cityCoords = [
-    1 => ['lat' => 42.4597, 'lng' => 21.7139],
-    2 => ['lat' => 42.3078, 'lng' => 21.6478],
-    3 => ['lat' => 42.2833, 'lng' => 21.5833],
-    4 => ['lat' => 42.5514, 'lng' => 21.9003],
+    'bujanoc' => ['lat' => 42.4597, 'lng' => 21.7139],
+    'presheve' => ['lat' => 42.3078, 'lng' => 21.6478],
+    'medvegje' => ['lat' => 42.84306, 'lng' => 21.58333],
+    'vranje' => ['lat' => 42.5514, 'lng' => 21.9003],
 ];
 
 if (!function_exists('getCategoryEmoji')) {
@@ -52,6 +52,7 @@ $sql = "SELECT a.*, u.first_name, u.last_name,
                c.name_sq AS category_name,
                c.emoji AS category_emoji,
                ci.name_sq AS city_name,
+               ci.slug AS city_slug,
                (SELECT COUNT(*) FROM listing_images WHERE listing_id = a.id) AS photo_count
         FROM artisan_profiles a
         JOIN users u ON u.id = a.user_id
@@ -90,18 +91,18 @@ foreach ($artisans as &$a) {
     if (!empty($a['latitude']) && !empty($a['longitude'])) {
         $a['lat'] = (float)$a['latitude'];
         $a['lng'] = (float)$a['longitude'];
-    } elseif (!empty($a['city_id']) && isset($cityCoords[(int)$a['city_id']])) {
-        $a['lat'] = $cityCoords[(int)$a['city_id']]['lat'];
-        $a['lng'] = $cityCoords[(int)$a['city_id']]['lng'];
+    } elseif (!empty($a['city_slug']) && isset($cityCoords[$a['city_slug']])) {
+        $a['lat'] = $cityCoords[$a['city_slug']]['lat'];
+        $a['lng'] = $cityCoords[$a['city_slug']]['lng'];
     } else {
-        $a['lat'] = 42.4597 + (mt_rand(-50, 50) / 1000);
-        $a['lng'] = 21.7139 + (mt_rand(-50, 50) / 1000);
+        $a['lat'] = null;
+        $a['lng'] = null;
     }
 }
 unset($a);
 
-$totalArtisans   = (int)$pdo->query("SELECT COUNT(*) FROM artisan_profiles WHERE is_available = 1")->fetchColumn();
-$totalCities     = (int)$pdo->query("SELECT COUNT(*) FROM cities")->fetchColumn();
+$totalArtisans   = (int)$pdo->query("SELECT COUNT(*) FROM artisan_profiles a JOIN users u ON u.id = a.user_id WHERE a.is_available = 1 AND u.status = 'active'")->fetchColumn();
+$totalCities     = (int)$pdo->query("SELECT COUNT(*) FROM cities WHERE is_active = 1")->fetchColumn();
 $totalCategories = (int)$pdo->query("SELECT COUNT(*) FROM categories WHERE is_active = 1")->fetchColumn();
 $totalListings   = $totalArtisans;
 
@@ -381,8 +382,8 @@ foreach ($cities as $c) {
                                  id="card-<?= (int)$a['id'] ?>"
                                  data-id="<?= (int)$a['id'] ?>"
                                  data-href="post2.php?id=<?= (int)$a['id'] ?>"
-                                 data-lat="<?= $a['lat'] ?>"
-                                 data-lng="<?= $a['lng'] ?>"
+                                 data-lat="<?= $a['lat'] ?? '' ?>"
+                                 data-lng="<?= $a['lng'] ?? '' ?>"
                                  data-title="<?= e($a['title'] ?: $a['profession_title']) ?>"
                                  data-company="<?= e($a['company_name'] ?? '') ?>"
                                  data-category="<?= e($a['category_name'] ?? '') ?>"
